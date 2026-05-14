@@ -11,6 +11,10 @@
       ></v-text-field>
     </template>
 
+    <v-alert v-if="errorMessage" type="error" dense class="mb-4">
+      {{ errorMessage }}
+    </v-alert>
+
     <v-data-table
       :headers="headers"
       :items="satellites"
@@ -32,6 +36,7 @@ import { ref, onMounted } from 'vue'
 
 const search = ref('')
 const satellites = ref([])
+const errorMessage = ref('')
 
 const headers = [
   { title: 'Satellite Name', key: 'name', sortable: true },
@@ -40,10 +45,9 @@ const headers = [
   { title: 'Actions', key: 'actions', sortable: false }
 ]
 
-onMounted(async () => {
-  const res = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle')
-  const text = await res.text()
+function parseTleText(text) {
   const lines = text.trim().split('\n')
+  const parsed = []
 
   for (let i = 0; i < lines.length; i += 3) {
     const name = lines[i]?.trim()
@@ -51,8 +55,40 @@ onMounted(async () => {
     const tle2 = lines[i + 2]?.trim()
 
     if (name && tle1 && tle2) {
-      satellites.value.push({ name, tle1, tle2 })
+      parsed.push({ name, tle1, tle2 })
     }
+  }
+
+  return parsed
+}
+
+onMounted(async () => {
+  const sources = [
+    'https://celestrak.org/NORAD/elements/active.txt',
+    'https://celestrak.org/NORAD/elements/stations.txt'
+  ]
+
+  for (const source of sources) {
+    try {
+      const res = await fetch(source)
+      if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}`)
+      }
+
+      const text = await res.text()
+      satellites.value = parseTleText(text)
+      errorMessage.value = ''
+      return
+    } catch (error) {
+      console.warn(`Failed to load satellite data from ${source}:`, error)
+      if (source === sources[0]) {
+        errorMessage.value = 'Active satellite data is temporarily unavailable. Showing station TLEs instead.'
+      }
+    }
+  }
+
+  if (satellites.value.length === 0) {
+    errorMessage.value = 'Unable to load satellite TLE data at this time. Please try again later.'
   }
 })
 

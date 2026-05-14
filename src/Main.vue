@@ -13,7 +13,8 @@
       <p>Altitude: {{ (altitude / 1000).toFixed(2) }} km</p>
     </aside>
     <main id="viewer">
-      <DebrisGlobe
+      <CesiumGlobe
+        v-if="currentSatellite"
         :selectedSatellite="currentSatellite"
         :key="selectedName"
         @position-update="handlePositionUpdate"
@@ -24,7 +25,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import DebrisGlobe from './components/DebrisGlobe.vue'
+import CesiumGlobe from './components/CesiumGlobe.vue'
 
 const satellites = ref([])
 const selectedName = ref('')
@@ -81,5 +82,6 @@ onMounted(async () => {
 #viewer {
   flex-grow: 1;
   position: relative;
+  min-height: 100vh;
 }
 </style>

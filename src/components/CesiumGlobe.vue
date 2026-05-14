@@ -1,5 +1,5 @@
 <template>
-  <div id="cesiumContainer" style="width: 100%; height: 100vh;"></div>
+  <div id="cesiumContainer" style="width: 100%; height: 100%;"></div>
 </template>
 
 <script setup>
@@ -15,8 +15,7 @@ const props = defineProps({
 const emit = defineEmits(['position-update'])
 
 const viewer = ref(null)
-
-// دالة رسم المدار والقمر الصناعي
+//draw the satellite and its orbit on the globe
 function drawEverything(satelliteObj) {
   if (!satelliteObj) return
 
@@ -27,7 +26,7 @@ function drawEverything(satelliteObj) {
     satelliteObj.tleLine2
   )
 
-  // حساب نقاط المدار
+  // calculat the orbit positions for the next 100 minutes
   const startTime = new Date()
   const orbitPositions = []
 
@@ -39,24 +38,32 @@ function drawEverything(satelliteObj) {
       const gmst = satellite.gstime(futureTime)
       const ecef = satellite.eciToEcf(positionAndVelocity.position, gmst)
 
-      orbitPositions.push(
-        new Cesium.Cartesian3(ecef.x * 1000, ecef.y * 1000, ecef.z * 1000)
-      )
+      if (
+        Number.isFinite(ecef.x) &&
+        Number.isFinite(ecef.y) &&
+        Number.isFinite(ecef.z)
+      ) {
+        orbitPositions.push(
+          new Cesium.Cartesian3(ecef.x * 1000, ecef.y * 1000, ecef.z * 1000)
+        )
+      }
     }
   }
 
-  // رسم المدار
-  viewer.value.entities.add({
-    name: `${satelliteObj.name} Orbit`,
-    polyline: {
-      positions: orbitPositions,
-      width: 2,
-      material: Cesium.Color.CYAN.withAlpha(0.8),
-      clampToGround: false
-    }
-  })
+  // draw the orbit and satellite
+  if (orbitPositions.length > 0) {
+    viewer.value.entities.add({
+      name: `${satelliteObj.name} Orbit`,
+      polyline: {
+        positions: orbitPositions,
+        width: 2,
+        material: Cesium.Color.CYAN.withAlpha(0.8),
+        clampToGround: false
+      }
+    })
+  }
 
-  // رسم القمر الصناعي كنقطة تتحرك
+  //Make the satellite position update in real-time
   viewer.value.entities.add({
     name: satelliteObj.name,
     position: new Cesium.CallbackProperty((time) => {
@@ -67,16 +74,26 @@ function drawEverything(satelliteObj) {
         const gmst = satellite.gstime(jsDate)
         const ecef = satellite.eciToEcf(posVel.position, gmst)
 
-        const cartesian = new Cesium.Cartesian3(ecef.x * 1000, ecef.y * 1000, ecef.z * 1000)
+        if (
+          Number.isFinite(ecef.x) &&
+          Number.isFinite(ecef.y) &&
+          Number.isFinite(ecef.z)
+        ) {
+          const cartesian = new Cesium.Cartesian3(
+            ecef.x * 1000,
+            ecef.y * 1000,
+            ecef.z * 1000
+          )
 
-        const cartographic = Cesium.Cartographic.fromCartesian(cartesian)
-        emit('position-update', {
-          longitude: Cesium.Math.toDegrees(cartographic.longitude),
-          latitude: Cesium.Math.toDegrees(cartographic.latitude),
-          altitude: cartographic.height
-        })
+          const cartographic = Cesium.Cartographic.fromCartesian(cartesian)
+          emit('position-update', {
+            longitude: Cesium.Math.toDegrees(cartographic.longitude),
+            latitude: Cesium.Math.toDegrees(cartographic.latitude),
+            altitude: cartographic.height
+          })
 
-        return cartesian
+          return cartesian
+        }
       }
       return undefined
     }, false),
@@ -106,20 +123,23 @@ onMounted(() => {
     timeline: false,
     infoBox: false,
     selectionIndicator: false,
-    baseLayerPicker: true,
-    geocoder: false
+    baseLayerPicker: false,
+    geocoder: false,
+    imageryProvider: new Cesium.OpenStreetMapImageryProvider({
+      url: 'https://a.tile.openstreetmap.org/'
+    }),
+    terrainProvider: new Cesium.EllipsoidTerrainProvider()
   })
 
   viewer.value.clock.shouldAnimate = true
   viewer.value.clock.multiplier = 1
 
-  // أول تحميل، إذا القمر الصناعي موجود
   if (props.selectedSatellite) {
     drawEverything(props.selectedSatellite)
   }
 })
 
-// تحديث المدار عند تغيير القمر الصناعي
+// update the globe whenever a new satellite is selected
 watch(() => props.selectedSatellite, (newSatellite) => {
   if (newSatellite && viewer.value) {
     drawEverything(newSatellite)
@@ -129,6 +149,8 @@ watch(() => props.selectedSatellite, (newSatellite) => {
 
 <style scoped>
 #cesiumContainer {
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
