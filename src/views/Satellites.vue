@@ -18,20 +18,20 @@
             {{ errorMessage }}
           </v-alert>
 
-          <v-data-table
-            :headers="headers"
-            :items="satellites"
-            :search="search"
-            :items-per-page="10"
-            class="elevation-1"
-            item-key="name"
-          >
-            <template v-slot:item.actions="{ item }">
-              <v-btn icon @click="selectSatellite(item)">
-                <v-icon>mdi-eye</v-icon>
-              </v-btn>
-            </template>
-          </v-data-table>
+          <v-list v-if="satellites.length > 0">
+            <v-list-item
+              v-for="sat in filteredSatellites"
+              :key="sat.name"
+              :title="sat.name"
+              @click="selectSatellite(sat)"
+            >
+              <template v-slot:append>
+                <v-btn icon @click.stop="selectSatellite(sat)" size="small">
+                  <v-icon>mdi-eye</v-icon>
+                </v-btn>
+              </template>
+            </v-list-item>
+          </v-list>
 
           <v-card-text class="mt-4">
             <div v-if="selectedSatellite">
@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import CesiumGlobe from '@/components/CesiumGlobe.vue'
 
 const search = ref('')
@@ -65,12 +65,12 @@ const satellites = ref([])
 const selectedSatellite = ref(null)
 const errorMessage = ref('')
 
-const headers = [
-  { title: 'Satellite Name', key: 'name', sortable: true },
-  { title: 'TLE Line 1', key: 'tle1', sortable: false },
-  { title: 'TLE Line 2', key: 'tle2', sortable: false },
-  { title: 'Actions', key: 'actions', sortable: false }
-]
+const filteredSatellites = computed(() => {
+  if (!search.value) return satellites.value
+  return satellites.value.filter(sat =>
+    sat.name.toLowerCase().includes(search.value.toLowerCase())
+  )
+})
 
 function parseTleText(text) {
   const lines = text.trim().split('\n')
