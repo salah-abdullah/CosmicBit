@@ -1,41 +1,68 @@
 <template>
-  <v-card title="Active Satellites" flat>
-    <template v-slot:text>
-      <v-text-field
-        v-model="search"
-        label="Search Satellite"
-        prepend-inner-icon="mdi-magnify"
-        variant="outlined"
-        hide-details
-        single-line
-      ></v-text-field>
-    </template>
+  <v-container class="pa-0 fill-height">
+    <v-row class="fill-height">
+      <v-col cols="12" md="4" class="satellite-panel">
+        <v-card title="Active Satellites" flat>
+          <template v-slot:text>
+            <v-text-field
+              v-model="search"
+              label="Search Satellite"
+              prepend-inner-icon="mdi-magnify"
+              variant="outlined"
+              hide-details
+              single-line
+            />
+          </template>
 
-    <v-alert v-if="errorMessage" type="error" dense class="mb-4">
-      {{ errorMessage }}
-    </v-alert>
+          <v-alert v-if="errorMessage" type="error" dense class="mb-4">
+            {{ errorMessage }}
+          </v-alert>
 
-    <v-data-table
-      :headers="headers"
-      :items="satellites"
-      :search="search"
-      :items-per-page="10"
-      class="elevation-1"
-    >
-      <template v-slot:item.actions="{ item }">
-        <v-btn icon @click="selectSatellite(item)">
-          <v-icon>mdi-eye</v-icon>
-        </v-btn>
-      </template>
-    </v-data-table>
-  </v-card>
+          <v-data-table
+            :headers="headers"
+            :items="satellites"
+            :search="search"
+            :items-per-page="10"
+            class="elevation-1"
+            item-key="name"
+          >
+            <template v-slot:item.actions="{ item }">
+              <v-btn icon @click="selectSatellite(item)">
+                <v-icon>mdi-eye</v-icon>
+              </v-btn>
+            </template>
+          </v-data-table>
+
+          <v-card-text class="mt-4">
+            <div v-if="selectedSatellite">
+              <p><strong>Selected:</strong> {{ selectedSatellite.name }}</p>
+            </div>
+            <div v-else>
+              <p>Select a satellite to show it on the globe.</p>
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+
+      <v-col cols="12" md="8" class="globe-panel">
+        <v-card flat class="globe-card">
+          <CesiumGlobe v-if="selectedSatellite" :selectedSatellite="selectedSatellite" @position-update="handlePositionUpdate" />
+          <div v-else class="empty-state">
+            <p>Select a satellite to see the orbit on the globe.</p>
+          </div>
+        </v-card>
+      </v-col>
+    </v-row>
+  </v-container>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import CesiumGlobe from '@/components/CesiumGlobe.vue'
 
 const search = ref('')
 const satellites = ref([])
+const selectedSatellite = ref(null)
 const errorMessage = ref('')
 
 const headers = [
@@ -55,7 +82,7 @@ function parseTleText(text) {
     const tle2 = lines[i + 2]?.trim()
 
     if (name && tle1 && tle2) {
-      parsed.push({ name, tle1, tle2 })
+      parsed.push({ name, tle1, tle2, tleLine1: tle1, tleLine2: tle2 })
     }
   }
 
@@ -77,6 +104,8 @@ onMounted(async () => {
 
       const text = await res.text()
       satellites.value = parseTleText(text)
+      // Do not auto-load the globe on page open; wait until the user selects a satellite.
+      selectedSatellite.value = null
       errorMessage.value = ''
       return
     } catch (error) {
@@ -93,7 +122,39 @@ onMounted(async () => {
 })
 
 function selectSatellite(item) {
-  console.log('Selected satellite:', item.name)
-  // You can emit an event or save in store to visualize on globe
+  selectedSatellite.value = item
+}
+
+function handlePositionUpdate(position) {
+  // optional: use the emitted position update if needed
+  console.log('Satellite position:', position)
 }
 </script>
+
+<style scoped>
+.satellite-panel {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.globe-panel {
+  height: 100%;
+  position: relative;
+}
+
+.globe-card {
+  height: 100%;
+  min-height: 480px;
+  padding: 0;
+}
+
+.empty-state {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 24px;
+  text-align: center;
+}
+</style>

@@ -63,8 +63,7 @@ function drawEverything(satelliteObj) {
     })
   }
 
-  //Make the satellite position update in real-time
-  viewer.value.entities.add({
+  const satelliteEntity = viewer.value.entities.add({
     name: satelliteObj.name,
     position: new Cesium.CallbackProperty((time) => {
       const jsDate = Cesium.JulianDate.toDate(time)
@@ -98,8 +97,10 @@ function drawEverything(satelliteObj) {
       return undefined
     }, false),
     point: {
-      pixelSize: 10,
-      color: Cesium.Color.RED
+      pixelSize: 14,
+      color: Cesium.Color.YELLOW,
+      outlineColor: Cesium.Color.RED,
+      outlineWidth: 2
     },
     label: {
       text: satelliteObj.name,
@@ -112,7 +113,26 @@ function drawEverything(satelliteObj) {
     }
   })
 
-  viewer.value.zoomTo(viewer.value.entities)
+  if (orbitPositions.length > 0) {
+    const boundingSphere = Cesium.BoundingSphere.fromPoints(orbitPositions)
+    viewer.value.camera.flyToBoundingSphere(boundingSphere, {
+      duration: 1.5,
+      offset: new Cesium.HeadingPitchRange(0, -Math.PI / 4, boundingSphere.radius * 2)
+    })
+  } else {
+    const satellitePosition = satelliteEntity.position.getValue(new Cesium.JulianDate())
+    if (satellitePosition) {
+      viewer.value.camera.flyTo({
+        destination: satellitePosition,
+        orientation: {
+          heading: Cesium.Math.toRadians(0),
+          pitch: Cesium.Math.toRadians(-45),
+          roll: 0
+        },
+        duration: 1.5
+      })
+    }
+  }
 }
 
 onMounted(() => {
@@ -125,11 +145,23 @@ onMounted(() => {
     selectionIndicator: false,
     baseLayerPicker: false,
     geocoder: false,
-    imageryProvider: new Cesium.OpenStreetMapImageryProvider({
-      url: 'https://a.tile.openstreetmap.org/'
-    }),
     terrainProvider: new Cesium.EllipsoidTerrainProvider()
   })
+
+  const imageryProvider = new Cesium.UrlTemplateImageryProvider({
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    subdomains: ['a', 'b', 'c'],
+    credit: 'OpenStreetMap'
+  })
+
+  viewer.value.imageryLayers.removeAll()
+  viewer.value.imageryLayers.addImageryProvider(imageryProvider)
+
+  viewer.value.scene.globe.show = true
+  viewer.value.scene.globe.enableLighting = true
+  viewer.value.scene.globe.showGroundAtmosphere = true
+  viewer.value.scene.globe.baseColor = Cesium.Color.WHITE
+  viewer.value.scene.backgroundColor = Cesium.Color.BLACK
 
   viewer.value.clock.shouldAnimate = true
   viewer.value.clock.multiplier = 1

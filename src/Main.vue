@@ -14,7 +14,6 @@
     </aside>
     <main id="viewer">
       <CesiumGlobe
-        v-if="currentSatellite"
         :selectedSatellite="currentSatellite"
         :key="selectedName"
         @position-update="handlePositionUpdate"
