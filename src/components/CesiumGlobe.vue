@@ -56,8 +56,11 @@ function drawEverything(satelliteObj) {
       name: `${satelliteObj.name} Orbit`,
       polyline: {
         positions: orbitPositions,
-        width: 2,
-        material: Cesium.Color.CYAN.withAlpha(0.8),
+        width: 4,
+        material: Cesium.Color.YELLOW.withAlpha(0.9),
+        depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
+          color: Cesium.Color.ORANGE.withAlpha(0.5)
+        }),
         clampToGround: false
       }
     })
@@ -115,6 +118,7 @@ function drawEverything(satelliteObj) {
 
   if (orbitPositions.length > 0) {
     const boundingSphere = Cesium.BoundingSphere.fromPoints(orbitPositions)
+    viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
     viewer.value.camera.flyToBoundingSphere(boundingSphere, {
       duration: 1.5,
       offset: new Cesium.HeadingPitchRange(0, -Math.PI / 4, boundingSphere.radius * 2)
@@ -122,6 +126,7 @@ function drawEverything(satelliteObj) {
   } else {
     const satellitePosition = satelliteEntity.position.getValue(new Cesium.JulianDate())
     if (satellitePosition) {
+      viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
       viewer.value.camera.flyTo({
         destination: satellitePosition,
         orientation: {
@@ -133,6 +138,8 @@ function drawEverything(satelliteObj) {
       })
     }
   }
+
+  viewer.value.scene.requestRender()
 }
 
 onMounted(() => {
@@ -165,6 +172,13 @@ onMounted(() => {
 
   viewer.value.clock.shouldAnimate = true
   viewer.value.clock.multiplier = 1
+
+  // Reset camera transform and force a render after viewer creation
+  viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
+  viewer.value.scene.requestRender()
+  if (viewer.value.resize) {
+    viewer.value.resize()
+  }
 
   if (props.selectedSatellite) {
     drawEverything(props.selectedSatellite)

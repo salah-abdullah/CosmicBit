@@ -2,8 +2,10 @@
   <v-container class="pa-0 fill-height">
     <v-row class="fill-height">
       <v-col cols="12" md="4" class="satellite-panel">
-        <v-card title="Active Satellites" flat>
-          <template v-slot:text>
+        <v-card flat class="satellite-card">
+          <v-card-title class="text-h6">Active Satellites</v-card-title>
+
+          <v-card-text class="satellite-controls">
             <v-text-field
               v-model="search"
               label="Search Satellite"
@@ -12,28 +14,31 @@
               hide-details
               single-line
             />
-          </template>
 
-          <v-alert v-if="errorMessage" type="error" dense class="mb-4">
-            {{ errorMessage }}
-          </v-alert>
+            <v-alert v-if="errorMessage" type="error" dense class="mt-4">
+              {{ errorMessage }}
+            </v-alert>
+          </v-card-text>
 
-          <v-list v-if="satellites.length > 0">
-            <v-list-item
-              v-for="sat in filteredSatellites"
-              :key="sat.name"
-              :title="sat.name"
-              @click="selectSatellite(sat)"
-            >
-              <template v-slot:append>
-                <v-btn icon @click.stop="selectSatellite(sat)" size="small">
-                  <v-icon>mdi-eye</v-icon>
-                </v-btn>
-              </template>
-            </v-list-item>
-          </v-list>
+          <div class="satellite-list">
+            <v-list v-if="satellites.length > 0">
+              <v-list-item
+                v-for="sat in filteredSatellites"
+                :key="sat.name"
+                :title="sat.name"
+                @click="selectSatellite(sat)"
+              >
+                <v-list-item-title>{{ sat.name }}</v-list-item-title>
+                <template v-slot:append>
+                  <v-btn icon @click.stop="selectSatellite(sat)" size="small">
+                    <v-icon>mdi-eye</v-icon>
+                  </v-btn>
+                </template>
+              </v-list-item>
+            </v-list>
+          </div>
 
-          <v-card-text class="mt-4">
+          <v-card-text class="selection-summary">
             <div v-if="selectedSatellite">
               <p><strong>Selected:</strong> {{ selectedSatellite.name }}</p>
             </div>
@@ -46,9 +51,15 @@
 
       <v-col cols="12" md="8" class="globe-panel">
         <v-card flat class="globe-card">
-          <CesiumGlobe v-if="selectedSatellite" :selectedSatellite="selectedSatellite" @position-update="handlePositionUpdate" />
-          <div v-else class="empty-state">
-            <p>Select a satellite to see the orbit on the globe.</p>
+          <div class="globe-wrapper">
+            <CesiumGlobe
+              :key="selectedSatellite ? selectedSatellite.name : 'none'"
+              :selectedSatellite="selectedSatellite"
+              @position-update="handlePositionUpdate"
+            />
+            <div v-if="!selectedSatellite" class="empty-state-overlay">
+              <p>Select a satellite to see the orbit on the globe.</p>
+            </div>
           </div>
         </v-card>
       </v-col>
@@ -134,27 +145,66 @@ function handlePositionUpdate(position) {
 <style scoped>
 .satellite-panel {
   height: 100%;
+  overflow: hidden;
+}
+
+.satellite-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 480px;
+}
+
+.satellite-controls {
+  padding-bottom: 0;
+}
+
+.satellite-list {
+  flex: 1 1 auto;
   overflow-y: auto;
+  padding: 0 16px;
+}
+
+.selection-summary {
+  padding: 16px;
 }
 
 .globe-panel {
+  display: flex;
   height: 100%;
-  position: relative;
 }
 
 .globe-card {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 480px;
   padding: 0;
+  overflow: hidden;
+  position: relative;
 }
 
-.empty-state {
+.globe-wrapper {
+  flex: 1 1 auto;
+  min-height: 480px;
   height: 100%;
+}
+
+.globe-wrapper > * {
+  width: 100%;
+  height: 100%;
+}
+
+.empty-state-overlay {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.95);
   padding: 24px;
   text-align: center;
+  pointer-events: none;
 }
 </style>
