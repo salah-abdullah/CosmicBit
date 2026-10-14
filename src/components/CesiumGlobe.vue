@@ -1,13 +1,22 @@
 <template>
-  <div ref="container" class="cesium-container"></div>
+  <div class="cesium-wrap">
+    <div ref="container" class="cesium-container"></div>
+
+    <ul v-if="showLegend" class="orbit-legend" aria-label="Orbit legend">
+      <li><span class="legend-line dashed" style="--c: #b0bec5" /> Previous orbit</li>
+      <li><span class="legend-line" :style="{ '--c': currentOrbitCss }" /> Current orbit</li>
+      <li><span class="legend-line dashed" style="--c: #69f0ae" /> Next orbit</li>
+    </ul>
+  </div>
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import * as Cesium from 'cesium'
 import * as satellite from 'satellite.js'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useSettings } from '@/composables/useSettings'
+import { orbitPeriodMinutes } from '@/services/stats'
 
 const props = defineProps({
   selectedSatellite: Object
@@ -17,12 +26,30 @@ const emit = defineEmits(['position-update'])
 
 const POSITION_EMIT_INTERVAL_MS = 1000
 const EARTH_VIEW_HEIGHT_M = 20000000
+const KM_TO_M = 1000
+const MS_PER_MINUTE = 60000
+const RING_SAMPLES = 360
+const PASS_SAMPLES_PER_ORBIT = 180
+// Re-centre the passes once the satellite has moved a tenth of an orbit from the middle
+const PASS_RECENTRE_SHARE = 0.1
+// Orbit windows in periods relative to now; they share end points so the line is continuous
+const ORBIT_PASSES = [
+  { key: 'past', label: 'previous orbit', from: -1.5, to: -0.5 },
+  { key: 'current', label: 'current orbit', from: -0.5, to: 0.5 },
+  { key: 'next', label: 'next orbit', from: 0.5, to: 1.5 }
+]
+const PASS_COLORS = {
+  past: Cesium.Color.fromCssColorString('#b0bec5'),
+  next: Cesium.Color.fromCssColorString('#69f0ae')
+}
+// Earth turns ~0.004° per second, so re-rotating the ring once per simulated second is plenty
+const RING_REFRESH_MS = 1000
 
 const container = ref(null)
 // shallowRef: Cesium objects must not be wrapped in Vue reactive proxies
 const viewer = shallowRef(null)
 let lastEmitAt = 0
-let orbitEntity = null
+let orbitEntities = [] // [{ entity, pass }]
 let satelliteEntity = null
 let cachedTime = null
 let cachedPosition = null
@@ -84,6 +111,11 @@ const SCENE_MORPHS = {
   Columbus: (scene) => scene.morphToColumbusView(0)
 }
 
+const showLegend = computed(() =>
+  Boolean(props.selectedSatellite) && settings.showOrbits && settings.orbitStyle !== 'ring'
+)
+const currentOrbitCss = computed(() => orbitColor().toCssColorString())
+
 function orbitColor() {
   return ORBIT_COLORS[settings.orbitColor] ?? Cesium.Color.YELLOW
 }
@@ -108,10 +140,10 @@ function applySceneMode() {
 }
 
 function applySatelliteStyle() {
-  if (orbitEntity) {
-    orbitEntity.show = settings.showOrbits
-    orbitEntity.polyline.width = settings.orbitWidth
-    orbitEntity.polyline.material = orbitColor().withAlpha(0.9)
+  for (const { entity, pass } of orbitEntities) {
+    entity.show = settings.showOrbits
+    entity.polyline.width = orbitWidthFor(pass)
+    entity.polyline.material = orbitMaterial(pass)
   }
   if (satelliteEntity) {
     satelliteEntity.point.pixelSize = settings.pointSize
@@ -128,12 +160,129 @@ function applyAtmosphere() {
   scene.requestRender()
 }
 
+function toCartesian(ecfKm) {
+  if (![ecfKm.x, ecfKm.y, ecfKm.z].every(Number.isFinite)) return null
+  return new Cesium.Cartesian3(ecfKm.x * KM_TO_M, ecfKm.y * KM_TO_M, ecfKm.z * KM_TO_M)
+}
+
+// Earth-fixed positions from `fromPeriods` to `toPeriods` orbits around `centreMs`.
+function passPositions(satrec, centreMs, periodMs, fromPeriods, toPeriods) {
+  const positions = []
+  const steps = Math.round((toPeriods - fromPeriods) * PASS_SAMPLES_PER_ORBIT)
+  for (let i = 0; i <= steps; i++) {
+    const date = new Date(centreMs + (fromPeriods + i / PASS_SAMPLES_PER_ORBIT) * periodMs)
+    const { position } = satellite.propagate(satrec, date)
+    const cartesian = position && toCartesian(satellite.eciToEcf(position, satellite.gstime(date)))
+    if (cartesian) positions.push(cartesian)
+  }
+  return positions
+}
+
+// The previous, current and next orbit as paths over the Earth. Each one lands further
+// west than the last because the Earth turns underneath; together they read as one
+// continuous line with the satellite in the middle of the current orbit.
+function orbitPassPositions(satrec) {
+  const periodMin = orbitPeriodMinutes(satrec)
+  if (!periodMin) return null
+  const periodMs = periodMin * MS_PER_MINUTE
+  let centreMs = null
+  let passes = null
+
+  function passesAt(time) {
+    const nowMs = Cesium.JulianDate.toDate(time).getTime()
+    // Keep the satellite near the middle of the current orbit as the clock runs
+    if (centreMs === null || Math.abs(nowMs - centreMs) > periodMs * PASS_RECENTRE_SHARE) {
+      centreMs = nowMs
+      passes = Object.fromEntries(
+        ORBIT_PASSES.map(({ key, from, to }) => [key, passPositions(satrec, nowMs, periodMs, from, to)])
+      )
+    }
+    return passes
+  }
+
+  return Object.fromEntries(
+    ORBIT_PASSES.map(({ key }) => [key, new Cesium.CallbackProperty(time => passesAt(time)[key], false)])
+  )
+}
+
+// The orbit as seen from space: one revolution sampled in the inertial (ECI) frame, which
+// is a closed ellipse. Each frame it is rotated into Earth-fixed coordinates for the
+// current clock time, so the ring stays still in space while the Earth turns beneath it.
+function orbitRingPositions(satrec) {
+  const periodMin = orbitPeriodMinutes(satrec)
+  if (!periodMin) return null
+
+  let ring = []
+  let ringEpochMs = null
+  let cachedAtMs = null
+  let cached = []
+
+  function sampleRing(epochMs) {
+    ring = []
+    for (let i = 0; i < RING_SAMPLES; i++) {
+      const date = new Date(epochMs + (i / RING_SAMPLES) * periodMin * MS_PER_MINUTE)
+      const { position } = satellite.propagate(satrec, date)
+      if (position && [position.x, position.y, position.z].every(Number.isFinite)) ring.push(position)
+    }
+    ringEpochMs = epochMs
+  }
+
+  return new Cesium.CallbackProperty((time) => {
+    const date = Cesium.JulianDate.toDate(time)
+    const nowMs = date.getTime()
+    // Drag and Earth's oblateness slowly shift the orbit, so resample about once per revolution
+    if (ringEpochMs === null || Math.abs(nowMs - ringEpochMs) > periodMin * MS_PER_MINUTE) {
+      sampleRing(nowMs)
+      cachedAtMs = null
+    }
+    if (cachedAtMs !== null && Math.abs(nowMs - cachedAtMs) < RING_REFRESH_MS) return cached
+
+    const gmst = satellite.gstime(date)
+    const positions = ring.map(eci => toCartesian(satellite.eciToEcf(eci, gmst))).filter(Boolean)
+    if (positions.length > 1) positions.push(positions[0]) // close the loop
+    cachedAtMs = nowMs
+    cached = positions
+    return cached
+  }, false)
+}
+
+// Past and next orbits are thinner and dashed so the current one stands out.
+function orbitMaterial(pass) {
+  if (pass === 'current') return orbitColor().withAlpha(0.95)
+  return new Cesium.PolylineDashMaterialProperty({
+    color: PASS_COLORS[pass].withAlpha(0.85),
+    dashLength: 16
+  })
+}
+
+function orbitWidthFor(pass) {
+  return pass === 'current' ? settings.orbitWidth : Math.max(1, settings.orbitWidth - 1)
+}
+
+function addOrbitEntity(name, positions, pass) {
+  const entity = viewer.value.entities.add({
+    name,
+    show: settings.showOrbits,
+    polyline: {
+      positions,
+      width: orbitWidthFor(pass),
+      material: orbitMaterial(pass),
+      // the part hidden behind the Earth stays faintly visible
+      depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
+        color: Cesium.Color.WHITE.withAlpha(0.25)
+      }),
+      clampToGround: false
+    }
+  })
+  orbitEntities.push({ entity, pass })
+}
+
 //draw the satellite and its orbit on the globe
 function drawEverything(satelliteObj) {
   if (!satelliteObj) return
 
   viewer.value.entities.removeAll()
-  orbitEntity = null
+  orbitEntities = []
   satelliteEntity = null
   cachedTime = null
   cachedPosition = null
@@ -143,45 +292,17 @@ function drawEverything(satelliteObj) {
     satelliteObj.tleLine2
   )
 
-  // calculate the orbit positions for the configured number of minutes
-  const startTime = new Date()
-  const orbitPositions = []
-
-  for (let i = 0; i <= settings.orbitMinutes; i += 0.5) {
-    const futureTime = new Date(startTime.getTime() + i * 60 * 1000)
-    const positionAndVelocity = satellite.propagate(satrec, futureTime)
-
-    if (positionAndVelocity.position) {
-      const gmst = satellite.gstime(futureTime)
-      const ecef = satellite.eciToEcf(positionAndVelocity.position, gmst)
-
-      if (
-        Number.isFinite(ecef.x) &&
-        Number.isFinite(ecef.y) &&
-        Number.isFinite(ecef.z)
-      ) {
-        orbitPositions.push(
-          new Cesium.Cartesian3(ecef.x * 1000, ecef.y * 1000, ecef.z * 1000)
-        )
-      }
+  // draw the orbit(s) and satellite
+  if (settings.orbitStyle === 'ring') {
+    const ring = orbitRingPositions(satrec)
+    if (ring) addOrbitEntity(`${satelliteObj.name} orbit`, ring, 'current')
+  } else {
+    const passes = orbitPassPositions(satrec)
+    if (passes) {
+      ORBIT_PASSES.forEach(({ key, label }) => {
+        addOrbitEntity(`${satelliteObj.name} ${label}`, passes[key], key)
+      })
     }
-  }
-
-  // draw the orbit and satellite
-  if (orbitPositions.length > 0) {
-    orbitEntity = viewer.value.entities.add({
-      name: `${satelliteObj.name} Orbit`,
-      show: settings.showOrbits,
-      polyline: {
-        positions: orbitPositions,
-        width: settings.orbitWidth,
-        material: orbitColor().withAlpha(0.9),
-        depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
-          color: Cesium.Color.ORANGE.withAlpha(0.5)
-        }),
-        clampToGround: false
-      }
-    })
   }
 
   satelliteEntity = viewer.value.entities.add({
@@ -315,8 +436,8 @@ watch(() => [
   settings.showOrbits, settings.orbitColor, settings.orbitWidth,
   settings.pointSize, settings.showLabel
 ], applySatelliteStyle)
-// the orbit length changes the geometry, so the satellite has to be redrawn
-watch(() => settings.orbitMinutes, () => {
+// the orbit style changes the geometry, so the satellite has to be redrawn
+watch(() => settings.orbitStyle, () => {
   if (props.selectedSatellite && viewer.value) drawEverything(props.selectedSatellite)
 })
 
@@ -336,6 +457,47 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.cesium-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.orbit-legend {
+  position: absolute;
+  /* below Cesium's own toolbar in the top-right corner */
+  top: 56px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: 12px;
+  background: rgba(11, 16, 32, 0.7);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.orbit-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-line {
+  width: 22px;
+  height: 0;
+  border-top: 3px solid var(--c);
+}
+
+.legend-line.dashed {
+  border-top-style: dashed;
+}
+
 .cesium-container {
   width: 100%;
   height: 100%;

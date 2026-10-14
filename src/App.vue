@@ -1,68 +1,41 @@
 <template>
-  <v-layout>
-      <!-- Sidebar Navigation Drawer -->
-      <v-navigation-drawer
-        v-model="drawer"
-        :rail="rail"
-        permanent
-        @click="rail = false"
-      >
-        <!-- User Info -->
-        <v-list-item title="CosmicBit" prepend-icon="mdi-orbit" nav>
-          <template v-slot:append>
-            <v-btn
-              icon="mdi-chevron-left"
-              variant="text"
-              @click.stop="rail = !rail"
-            ></v-btn>
-          </template>
-        </v-list-item>
+  <v-app>
+    <!-- Sidebar navigation -->
+    <v-navigation-drawer v-model="drawer" :rail="rail" permanent @click="rail = false">
+      <v-list-item title="CosmicBit" prepend-icon="mdi-orbit" nav>
+        <template #append>
+          <v-btn icon="mdi-chevron-left" variant="text" aria-label="Collapse sidebar" @click.stop="rail = !rail" />
+        </template>
+      </v-list-item>
 
-        <v-divider></v-divider>
+      <v-divider />
 
-        <!-- Navigation List -->
-        <v-list density="compact" nav>
-          <v-list-item
-            v-for="item in navItems"
-            :key="item.to"
-            :prepend-icon="item.icon"
-            :title="item.title"
-            :to="item.to"
-            link
-            router
-          />
-        </v-list>
+      <v-list density="compact" nav>
+        <v-list-item
+          v-for="item in navItems"
+          :key="item.to"
+          :prepend-icon="item.icon"
+          :title="item.title"
+          :to="item.to"
+          link
+          router
+        />
+      </v-list>
+    </v-navigation-drawer>
 
-        <v-divider class="mt-2 mb-2" />
+    <!-- Header shown on every page -->
+    <AppHeader />
 
-        <!-- Theme Switcher -->
-        <v-list-item>
-          <template v-slot:prepend>
-            <v-icon>{{ isDark ? 'mdi-white-balance-sunny' : 'mdi-weather-night' }}</v-icon>
-          </template>
-          <v-list-item-title>
-            {{ isDark ? 'Light Mode' : 'Dark Mode' }}
-          </v-list-item-title>
-          <template v-slot:append>
-            <v-switch
-              v-model="isDark"
-              inset
-              hide-details
-            />
-          </template>
-        </v-list-item>
-      </v-navigation-drawer>
-
-      <!-- Main Content -->
-      <v-main style="height: 100%">
-        <router-view />
-      </v-main>
-    </v-layout>
+    <v-main>
+      <router-view />
+    </v-main>
+  </v-app>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
+import AppHeader from '@/components/AppHeader.vue'
 import { useSettings } from '@/composables/useSettings'
 
 const drawer = ref(true)
@@ -75,7 +48,6 @@ const navItems = [
   { title: 'Settings', to: '/settings', icon: 'mdi-cog' }
 ]
 
-// Theme handling
 const theme = useTheme()
 const { settings } = useSettings()
 
@@ -83,11 +55,4 @@ const { settings } = useSettings()
 watch(() => settings.theme, (name) => {
   theme.global.name.value = name
 }, { immediate: true })
-
-const isDark = computed({
-  get: () => settings.theme === 'dark',
-  set: (val) => {
-    settings.theme = val ? 'dark' : 'light'
-  }
-})
 </script>

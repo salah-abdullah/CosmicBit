@@ -181,7 +181,7 @@ onMounted(async () => {
 .globe-page {
   position: relative;
   width: 100%;
-  height: 100vh;
+  height: calc(100vh - var(--v-layout-top, 0px));
   overflow: hidden;
   background: #000;
 }

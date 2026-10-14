@@ -73,13 +73,12 @@ const slices = computed(() => {
 .donut-wrap {
   display: flex;
   align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .donut {
-  width: 180px;
-  height: 180px;
+  width: 112px;
+  height: 112px;
   flex: none;
   transform: rotate(-90deg);
 }
@@ -115,12 +114,13 @@ const slices = computed(() => {
 }
 
 .donut-legend {
-  flex: 1 1 200px;
+  flex: 1 1 0;
+  min-width: 0;
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .donut-legend li {

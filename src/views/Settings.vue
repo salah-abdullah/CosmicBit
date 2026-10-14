@@ -231,19 +231,22 @@
 
             <div class="setting-row">
               <div class="setting-text">
-                <div class="setting-title">Orbit length</div>
-                <div class="setting-desc">Minutes of the future path to draw.</div>
+                <div class="setting-title">Orbit style</div>
+                <div class="setting-desc">
+                  Past, current &amp; next shows the previous orbit (grey), the current one
+                  (orbit color) and the next one (green). Closed orbit shows a single loop as seen from space.
+                </div>
               </div>
-              <v-slider
-                v-model="settings.orbitMinutes"
-                class="setting-control"
-                :min="30"
-                :max="240"
-                :step="10"
-                thumb-label
-                hide-details
+              <v-btn-toggle
+                v-model="settings.orbitStyle"
+                mandatory
+                divided
+                density="compact"
                 color="primary"
-              />
+              >
+                <v-btn value="passes">Past, current &amp; next</v-btn>
+                <v-btn value="ring">Closed orbit</v-btn>
+              </v-btn-toggle>
             </div>
 
             <div class="setting-row">

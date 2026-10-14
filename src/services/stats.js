@@ -9,6 +9,20 @@ const GEO_PERIOD_MIN = 1436
 const GEO_PERIOD_TOLERANCE_MIN = 60
 const HEO_MIN_ECCENTRICITY = 0.25
 const TOP_CONSTELLATIONS = 6
+const LAUNCH_YEARS_SHOWN = 15
+const STALE_TLE_DAYS = 30
+
+// Mean-altitude bands (km) for the altitude histogram; `max` is exclusive.
+export const ALTITUDE_BANDS = [
+  { label: '<400', max: 400 },
+  { label: '400–600', max: 600 },
+  { label: '600–800', max: 800 },
+  { label: '800–1.2k', max: 1200 },
+  { label: '1.2–2k', max: 2000 },
+  { label: '2–20k', max: 20000 },
+  { label: '20–36.5k', max: 36500 },
+  { label: '>36.5k', max: Infinity }
+]
 
 export const ORBIT_CLASSES = [
   { key: 'LEO', label: 'Low Earth', hint: 'under ~2,000 km', color: '#4fc3f7' },
@@ -16,6 +30,11 @@ export const ORBIT_CLASSES = [
   { key: 'GEO', label: 'Geostationary', hint: '~35,786 km', color: '#ffb74d' },
   { key: 'HEO', label: 'Highly elliptical', hint: 'eccentricity > 0.25', color: '#ba68c8' }
 ]
+
+// Orbital period in minutes from a satellite.js satrec (`no` is mean motion in radians per minute).
+export function orbitPeriodMinutes(satrec) {
+  return satrec?.no > 0 ? (2 * Math.PI) / satrec.no : null
+}
 
 export function orbitElements(tleLine2) {
   const inclination = parseFloat(tleLine2.slice(8, 16))
@@ -79,14 +98,27 @@ export function analyzeSatellites(satellites) {
   let analyzed = 0
   let highest = null
   let fastest = null
+  const now = Date.now()
+  const currentYear = new Date(now).getUTCFullYear()
+  const altitudeBands = ALTITUDE_BANDS.map(({ label }) => ({ label, value: 0 }))
+  const launchCounts = new Map()
+  const ages = []
 
   for (const sat of satellites) {
+    const details = tleDetails(sat.tleLine1, now)
+    if (details.launchYear !== null) {
+      launchCounts.set(details.launchYear, (launchCounts.get(details.launchYear) ?? 0) + 1)
+    }
+    if (details.ageDays !== null) ages.push(details.ageDays)
+
     const elements = orbitElements(sat.tleLine2)
     if (!elements) continue
 
     analyzed++
     classCounts[classifyOrbit(elements)]++
-    altitudeSum += (elements.perigeeKm + elements.apogeeKm) / 2
+    const meanAltitudeKm = (elements.perigeeKm + elements.apogeeKm) / 2
+    altitudeSum += meanAltitudeKm
+    altitudeBands[ALTITUDE_BANDS.findIndex(band => meanAltitudeKm < band.max)].value++
 
     if (!highest || elements.apogeeKm > highest.apogeeKm) {
       highest = { name: sat.name, apogeeKm: elements.apogeeKm }
@@ -99,7 +131,20 @@ export function analyzeSatellites(satellites) {
     constellations.set(group, (constellations.get(group) ?? 0) + 1)
   }
 
+  ages.sort((a, b) => a - b)
+  const launchYears = [...launchCounts.keys()]
+  const launchesByYear = Array.from({ length: LAUNCH_YEARS_SHOWN }, (_, i) => {
+    const year = currentYear - (LAUNCH_YEARS_SHOWN - 1) + i
+    return { label: `'${String(year).slice(2)}`, title: String(year), value: launchCounts.get(year) ?? 0 }
+  })
+
   return {
+    altitudeBands,
+    launchesByYear,
+    oldestLaunchYear: launchYears.length ? Math.min(...launchYears) : null,
+    newestLaunchYear: launchYears.length ? Math.max(...launchYears) : null,
+    medianTleAgeDays: ages.length ? ages[Math.floor(ages.length / 2)] : null,
+    staleShare: ages.length ? ages.filter(age => age > STALE_TLE_DAYS).length / ages.length : 0,
     total: satellites.length,
     analyzed,
     classCounts,

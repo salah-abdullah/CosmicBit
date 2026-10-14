@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue'
 
 const STORAGE_KEY = 'cosmicbit-settings'
+const ORBIT_STYLES = ['passes', 'ring']
 
 export const defaultSettings = {
   theme: 'light',
@@ -17,13 +18,16 @@ export const defaultSettings = {
   imageryBrightness: 1,
   orbitColor: 'Yellow',
   orbitWidth: 4,
-  orbitMinutes: 100,
+  // 'passes': previous, current and next orbit over the ground; 'ring': the closed orbit as seen from space
+  orbitStyle: 'passes',
   pointSize: 14,
   showLabel: true,
   timeSpeed: 1,
   renderQuality: 'High',
   showFps: false,
-  dataSource: 'celestrak'
+  dataSource: 'celestrak',
+  // NORAD ids pinned on the dashboard. Always replace the array, never mutate it.
+  watchlist: ['25544', '20580', '48274', '33591']
 }
 
 function loadSettings() {
@@ -35,6 +39,12 @@ function loadSettings() {
     const known = Object.fromEntries(
       Object.entries(saved).filter(([key]) => key in defaultSettings)
     )
+    // Guard against a hand-edited or corrupted watchlist
+    if (!Array.isArray(known.watchlist) || !known.watchlist.every(id => typeof id === 'string')) {
+      delete known.watchlist
+    }
+    // Older versions saved an orbit style that no longer exists
+    if (!ORBIT_STYLES.includes(known.orbitStyle)) delete known.orbitStyle
     return { ...defaultSettings, ...known }
   } catch (error) {
     console.warn('Could not load settings', error)
@@ -54,7 +64,7 @@ watch(settings, () => {
 }, { deep: true })
 
 function resetSettings() {
-  Object.assign(settings, defaultSettings)
+  Object.assign(settings, defaultSettings, { watchlist: [...defaultSettings.watchlist] })
 }
 
 export function useSettings() {

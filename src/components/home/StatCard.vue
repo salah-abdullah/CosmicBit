@@ -28,16 +28,16 @@ defineProps({
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px;
+  padding: 14px 16px;
   height: 100%;
 }
 
 .stat-icon {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   flex: none;
   /* tint follows the icon color (set inline) */
   background: color-mix(in srgb, currentColor 16%, transparent);
@@ -48,14 +48,14 @@ defineProps({
 }
 
 .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .stat-value {
-  font-size: 1.6rem;
+  font-size: 1.35rem;
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;

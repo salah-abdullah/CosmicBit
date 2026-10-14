@@ -152,7 +152,7 @@ const errorMessage = ref('')
 // shallowRef: the catalog has thousands of entries that never mutate
 const rows = shallowRef([])
 
-const listHeight = 'max(360px, calc(100vh - 380px))'
+const listHeight = 'max(360px, calc(100vh - 440px))'
 
 const counts = computed(() => {
   const result = {}

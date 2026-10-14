@@ -100,12 +100,34 @@ const SOURCE_ISS = { key: 'iss', loaders: [textLoader('ariss', 'https://live.ari
 
 export const DATA_SOURCES = ['celestrak', 'satnogs']
 
+// Friendly provider names for the UI, keyed by source key.
+export const SOURCE_LABELS = {
+  active: 'CelesTrak',
+  stations: 'CelesTrak (stations only)',
+  satnogs: 'SatNOGS',
+  popular: 'Community TLE API',
+  amsat: 'AMSAT',
+  iss: 'ARISS (ISS only)'
+}
+
 // The preferred provider goes first; everything after it is a fallback, tried in order.
 export function buildSources(provider) {
   const rest = [SOURCE_POPULAR, SOURCE_AMSAT, SOURCE_ISS]
   return provider === 'satnogs'
     ? [SOURCE_SATNOGS, SOURCE_CELESTRAK_ACTIVE, SOURCE_CELESTRAK_STATIONS, ...rest]
     : [SOURCE_CELESTRAK_ACTIVE, SOURCE_CELESTRAK_STATIONS, SOURCE_SATNOGS, ...rest]
+}
+
+// Drops cached TLE text and forgets failed hosts so the next load hits the network again.
+export function clearTleCache() {
+  unreachableHosts.clear()
+  try {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith(CACHE_PREFIX))
+      .forEach(key => localStorage.removeItem(key))
+  } catch (error) {
+    console.warn('Could not clear TLE cache', error)
+  }
 }
 
 // Parses 3-line TLE blocks (name, line 1, line 2), skipping malformed entries.
@@ -180,7 +202,7 @@ async function loadFirstAvailable(sources) {
     try {
       const satellites = parseTleText(await loadSource(source))
       if (satellites.length > 0) {
-        return { satellites, usedFallback: index > 0 }
+        return { satellites, usedFallback: index > 0, source: source.key }
       }
     } catch (error) {
       console.warn(`Failed to load satellite source ${source.key}:`, error)
