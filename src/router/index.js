@@ -13,7 +13,14 @@ const routes = [
   { path: '/settings', component: () => import('@/views/Settings.vue'), meta: { title: 'Settings', icon: 'mdi-cog-outline' } }
 ]
 
+const APP_NAME = 'CosmicBit'
+
 export const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+// Browser tab shows the current page, e.g. "Globe · CosmicBit"
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · ${APP_NAME}` : APP_NAME
 })

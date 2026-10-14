@@ -2,11 +2,20 @@
   <v-app>
     <!-- Sidebar navigation -->
     <v-navigation-drawer v-model="drawer" :rail="rail" permanent @click="rail = false">
-      <v-list-item title="CosmicBit" prepend-icon="mdi-orbit" nav>
-        <template #append>
-          <v-btn icon="mdi-chevron-left" variant="text" aria-label="Collapse sidebar" @click.stop="rail = !rail" />
-        </template>
-      </v-list-item>
+      <!-- Brand: the mark when collapsed, mark and name when expanded -->
+      <div class="brand" :class="{ 'is-rail': rail }">
+        <router-link to="/home" class="brand-link" aria-label="CosmicBit home">
+          <AppLogo :size="32" :with-name="!rail" />
+        </router-link>
+        <v-btn
+          v-if="!rail"
+          icon="mdi-chevron-left"
+          variant="text"
+          size="small"
+          aria-label="Collapse sidebar"
+          @click.stop="rail = true"
+        />
+      </div>
 
       <v-divider />
 
@@ -36,6 +45,7 @@
 import { ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import AppHeader from '@/components/layout/AppHeader.vue'
+import AppLogo from '@/components/layout/AppLogo.vue'
 import { useSettings } from '@/composables/useSettings'
 
 const drawer = ref(true)
@@ -57,3 +67,25 @@ watch(() => settings.theme, (name) => {
   theme.global.name.value = name
 }, { immediate: true })
 </script>
+
+<style scoped>
+/* Same height as the app header so the two line up */
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 8px 0 14px;
+}
+
+.brand.is-rail {
+  justify-content: center;
+  padding: 0;
+}
+
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+</style>

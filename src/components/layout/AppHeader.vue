@@ -1,13 +1,10 @@
 <template>
   <v-app-bar flat height="64" class="app-header">
     <div class="header-inner">
-      <!-- Current page -->
+      <!-- Current page (the brand is at the top of the sidebar) -->
       <div class="page">
-        <span class="page-icon"><v-icon :icon="route.meta.icon ?? 'mdi-orbit'" size="20" /></span>
-        <div>
-          <div class="page-title">{{ route.meta.title ?? 'CosmicBit' }}</div>
-          <div class="page-sub">Live satellite tracking</div>
-        </div>
+        <div class="page-title">{{ route.meta.title ?? 'CosmicBit' }}</div>
+        <div class="page-sub">Live satellite tracking</div>
       </div>
 
       <!-- Quick search: jump straight to a satellite on the globe -->
@@ -262,26 +259,13 @@ onBeforeUnmount(() => {
 }
 
 .page {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   min-width: 0;
-}
-
-.page-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  color: #fff;
-  background: linear-gradient(135deg, #4fc3f7, #7e57c2);
-  flex: none;
 }
 
 .page-title {
   font-weight: 700;
   line-height: 1.15;
+  white-space: nowrap;
 }
 
 .page-sub {
