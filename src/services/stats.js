@@ -36,6 +36,31 @@ export function orbitElements(tleLine2) {
   }
 }
 
+const TLE_EPOCH_PIVOT_YEAR = 57 // two-digit years below 57 are 20xx, otherwise 19xx
+const MS_PER_DAY = 86_400_000
+
+// Launch year, international designator and element-set age from TLE line 1.
+// Line 1 columns: designator 10-17 (YYNNNPPP), epoch year 19-20, epoch day-of-year 21-32.
+export function tleDetails(tleLine1, now = Date.now()) {
+  const designator = tleLine1.slice(9, 17).trim()
+  const launchYY = parseInt(designator.slice(0, 2), 10)
+  const epochYY = parseInt(tleLine1.slice(18, 20), 10)
+  const epochDay = parseFloat(tleLine1.slice(20, 32))
+
+  const toFullYear = yy => (yy < TLE_EPOCH_PIVOT_YEAR ? 2000 + yy : 1900 + yy)
+  const epochMs = Number.isFinite(epochYY) && Number.isFinite(epochDay)
+    ? Date.UTC(toFullYear(epochYY), 0, 1) + (epochDay - 1) * MS_PER_DAY
+    : null
+
+  return {
+    launchYear: Number.isFinite(launchYY) ? toFullYear(launchYY) : null,
+    designator: Number.isFinite(launchYY)
+      ? `${toFullYear(launchYY)}-${designator.slice(2)}`
+      : '',
+    ageDays: epochMs === null ? null : Math.max(0, (now - epochMs) / MS_PER_DAY)
+  }
+}
+
 export function classifyOrbit({ eccentricity, periodMin }) {
   if (eccentricity > HEO_MIN_ECCENTRICITY) return 'HEO'
   if (Math.abs(periodMin - GEO_PERIOD_MIN) < GEO_PERIOD_TOLERANCE_MIN) return 'GEO'
