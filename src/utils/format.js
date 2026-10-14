@@ -1,11 +1,60 @@
-const KM_PER_MILE = 1.609344
+import { ref } from 'vue'
+import { isRtl } from '@/i18n/locales'
 
-// `meters` -> "1234.56 km" or "767.12 mi"
+export const DASH = '—'
+const KM_PER_MILE = 1.609344
+const METERS_PER_KM = 1000
+const SECONDS_PER_HOUR = 3600
+const HOURS_PER_DAY = 24
+
+// Language for numbers ("1,234.5" vs "1.234,5"). A ref, so computed values that format
+// numbers update when App.vue changes it to follow settings.locale.
+export const numberLocale = ref('en')
+
+// Short units and compass letters that differ between languages
+const UNITS = {
+  en: { hour: 'h', day: 'd', east: 'E', west: 'W', north: 'N', south: 'S' },
+  de: { hour: 'Std.', day: 'Tg.', east: 'O', west: 'W', north: 'N', south: 'S' },
+  es: { hour: 'h', day: 'd', east: 'E', west: 'O', north: 'N', south: 'S' },
+  fr: { hour: 'h', day: 'j', east: 'E', west: 'O', north: 'N', south: 'S' },
+  // Arabic and Kurmanji have no common one-letter compass abbreviations, so use the words
+  ar: { hour: 'ساعة', day: 'يوم', east: 'شرقًا', west: 'غربًا', north: 'شمالًا', south: 'جنوبًا' },
+  ku: { hour: 'saet', day: 'roj', east: 'Rojhilat', west: 'Rojava', north: 'Bakur', south: 'Başûr' }
+}
+
+function units() {
+  return UNITS[numberLocale.value] ?? UNITS.en
+}
+
+// Unicode left-to-right isolate. In right-to-left text "541.68 km" would otherwise be shown as
+// "km 541.68"; the marks are invisible and only added for right-to-left languages.
+const LRI = '\u2066'
+const PDI = '\u2069'
+
+function keepLtr(text) {
+  return isRtl(numberLocale.value) ? `${LRI}${text}${PDI}` : text
+}
+
+const numberFormats = new Map()
+
+// Number with exactly `digits` decimals in the current language
+export function formatNumber(value, digits = 0) {
+  const key = `${numberLocale.value}:${digits}`
+  if (!numberFormats.has(key)) {
+    numberFormats.set(key, new Intl.NumberFormat(numberLocale.value, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }))
+  }
+  return numberFormats.get(key).format(value)
+}
+
+// `meters` -> "1,234.56 km" or "767.12 mi"
 export function formatDistance(meters, unit = 'km') {
-  const km = meters / 1000
-  return unit === 'miles'
-    ? `${(km / KM_PER_MILE).toFixed(2)} mi`
-    : `${km.toFixed(2)} km`
+  const km = meters / METERS_PER_KM
+  return keepLtr(unit === 'miles'
+    ? `${formatNumber(km / KM_PER_MILE, 2)} mi`
+    : `${formatNumber(km, 2)} km`)
 }
 
 const TENTHS_PER_MINUTE = 600
@@ -16,22 +65,19 @@ function toDms(value, positiveLabel, negativeLabel) {
   const tenths = Math.round(Math.abs(value) * TENTHS_PER_DEGREE)
   const degrees = Math.floor(tenths / TENTHS_PER_DEGREE)
   const minutes = Math.floor((tenths % TENTHS_PER_DEGREE) / TENTHS_PER_MINUTE)
-  const seconds = ((tenths % TENTHS_PER_MINUTE) / 10).toFixed(1)
+  const seconds = formatNumber((tenths % TENTHS_PER_MINUTE) / 10, 1)
   return `${degrees}° ${minutes}' ${seconds}" ${value >= 0 ? positiveLabel : negativeLabel}`
 }
 
 export function formatLongitude(degrees, format = 'Decimal') {
-  return format === 'DMS' ? toDms(degrees, 'E', 'W') : `${degrees.toFixed(2)}°`
+  const { east, west } = units()
+  return keepLtr(format === 'DMS' ? toDms(degrees, east, west) : `${formatNumber(degrees, 2)}°`)
 }
 
 export function formatLatitude(degrees, format = 'Decimal') {
-  return format === 'DMS' ? toDms(degrees, 'N', 'S') : `${degrees.toFixed(2)}°`
+  const { north, south } = units()
+  return keepLtr(format === 'DMS' ? toDms(degrees, north, south) : `${formatNumber(degrees, 2)}°`)
 }
-
-export const DASH = '—'
-const METERS_PER_KM = 1000
-const SECONDS_PER_HOUR = 3600
-const HOURS_PER_DAY = 24
 
 // Like formatDistance, but takes kilometres and shows a dash for missing values
 export function formatDistanceKm(km, unit = 'km') {
@@ -40,16 +86,22 @@ export function formatDistanceKm(km, unit = 'km') {
 
 // `kmPerSecond` -> "27,580 km/h"
 export function formatSpeed(kmPerSecond) {
-  return `${(kmPerSecond * SECONDS_PER_HOUR).toLocaleString(undefined, { maximumFractionDigits: 0 })} km/h`
+  return keepLtr(`${formatNumber(kmPerSecond * SECONDS_PER_HOUR)} km/h`)
 }
 
-// Age of a TLE in days -> "5 h" or "12 d"
+// Age of a TLE in days -> "5 h" or "12 d" ("5 Std." or "12 Tg." in German)
 export function formatAge(days) {
   if (days === null || days === undefined) return DASH
-  return days < 1 ? `${Math.round(days * HOURS_PER_DAY)} h` : `${Math.round(days)} d`
+  const { hour, day } = units()
+  return days < 1 ? `${Math.round(days * HOURS_PER_DAY)} ${hour}` : `${Math.round(days)} ${day}`
 }
 
 // Number with fixed decimals and an optional suffix, or a dash when missing
 export function formatFixed(value, digits, suffix = '') {
-  return value === null || value === undefined ? DASH : `${value.toFixed(digits)}${suffix}`
+  return value === null || value === undefined ? DASH : keepLtr(`${formatNumber(value, digits)}${suffix}`)
+}
+
+// Whole number with thousands separators, e.g. a satellite count
+export function formatCount(value) {
+  return formatNumber(value)
 }

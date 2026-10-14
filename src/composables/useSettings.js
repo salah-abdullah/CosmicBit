@@ -1,10 +1,13 @@
 import { reactive, watch } from 'vue'
+import { SUPPORTED_LOCALES, detectLocale } from '@/i18n/locales'
 
 const STORAGE_KEY = 'cosmicbit-settings'
 const ORBIT_STYLES = ['passes', 'ring']
 export const MAX_WATCHED = 12
 
 export const defaultSettings = {
+  // App language; starts with the browser's language when it is supported
+  locale: detectLocale(),
   theme: 'light',
   baseMap: 'Satellite',
   showAtmosphere: true,
@@ -48,6 +51,7 @@ function loadSettings() {
     }
     // Older versions saved an orbit style that no longer exists
     if (!ORBIT_STYLES.includes(known.orbitStyle)) delete known.orbitStyle
+    if (!SUPPORTED_LOCALES.includes(known.locale)) delete known.locale
     return { ...defaultSettings, ...known }
   } catch (error) {
     console.warn('Could not load settings', error)

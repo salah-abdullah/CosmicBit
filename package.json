@@ -18,6 +18,7 @@
     "satellite.js": "^6.0.0",
     "vite-plugin-cesium": "^1.2.23",
     "vue": "^3.5.13",
+    "vue-i18n": "^11.4.14",
     "vue-router": "^4.5.1",
     "vuetify": "^3.13.6"
   },

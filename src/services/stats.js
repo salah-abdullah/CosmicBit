@@ -24,11 +24,12 @@ export const ALTITUDE_BANDS = [
   { label: '>36.5k', max: Infinity }
 ]
 
+// Display order and colors; names are translated under `orbit.<key>` in src/i18n/locales
 export const ORBIT_CLASSES = [
-  { key: 'LEO', label: 'Low Earth', hint: 'under ~2,000 km', color: '#4fc3f7' },
-  { key: 'MEO', label: 'Medium Earth', hint: 'navigation constellations', color: '#81c784' },
-  { key: 'GEO', label: 'Geostationary', hint: '~35,786 km', color: '#ffb74d' },
-  { key: 'HEO', label: 'Highly elliptical', hint: 'eccentricity > 0.25', color: '#ba68c8' }
+  { key: 'LEO', color: '#4fc3f7' },
+  { key: 'MEO', color: '#81c784' },
+  { key: 'GEO', color: '#ffb74d' },
+  { key: 'HEO', color: '#ba68c8' }
 ]
 
 export const UNKNOWN_ORBIT_COLOR = '#9e9e9e'

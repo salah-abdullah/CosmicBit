@@ -1,8 +1,8 @@
 <template>
-  <SettingRow title="Simulation speed" description="How fast time passes on the globe.">
+  <SettingRow :title="t('settings.timeSpeed')" :description="t('settings.timeSpeedDesc')">
     <v-select
       v-model="settings.timeSpeed"
-      :items="TIME_SPEED_OPTIONS"
+      :items="timeSpeedOptions"
       class="setting-control"
       density="compact"
       variant="outlined"
@@ -10,31 +10,30 @@
     />
   </SettingRow>
 
-  <SettingRow title="Render quality" description="Lower it if the globe feels slow.">
+  <SettingRow :title="t('settings.quality')" :description="t('settings.qualityDesc')">
     <v-btn-toggle v-model="settings.renderQuality" mandatory divided density="compact" color="primary">
-      <v-btn v-for="level in QUALITY_OPTIONS" :key="level" :value="level">
-        {{ level }}
+      <v-btn v-for="level in QUALITY_LEVELS" :key="level" :value="level">
+        {{ t(`settings.qualities.${level}`) }}
       </v-btn>
     </v-btn-toggle>
   </SettingRow>
 
-  <SettingRow title="FPS counter" description="Show frames per second on the globe.">
+  <SettingRow :title="t('settings.fps')" :description="t('settings.fpsDesc')">
     <v-switch v-model="settings.showFps" color="primary" hide-details density="compact" />
   </SettingRow>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
 import { useSettings } from '@/composables/useSettings'
 
-const TIME_SPEED_OPTIONS = [
-  { title: 'Real time (1x)', value: 1 },
-  { title: '10x', value: 10 },
-  { title: '60x (1 min / sec)', value: 60 },
-  { title: '300x', value: 300 },
-  { title: '600x (10 min / sec)', value: 600 }
-]
-const QUALITY_OPTIONS = ['Low', 'Medium', 'High']
+const TIME_SPEEDS = [1, 10, 60, 300, 600]
+const QUALITY_LEVELS = ['Low', 'Medium', 'High']
 
+const { t } = useI18n()
 const { settings } = useSettings()
+
+const timeSpeedOptions = computed(() => TIME_SPEEDS.map(value => ({ value, title: t(`settings.speeds.${value}`) })))
 </script>

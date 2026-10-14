@@ -3,8 +3,8 @@
     <div class="header-inner">
       <!-- Current page (the brand is at the top of the sidebar) -->
       <div class="page">
-        <div class="page-title">{{ route.meta.title ?? 'CosmicBit' }}</div>
-        <div class="page-sub">Live satellite tracking</div>
+        <div class="page-title">{{ route.meta.titleKey ? t(route.meta.titleKey) : 'CosmicBit' }}</div>
+        <div class="page-sub">{{ t('app.tagline') }}</div>
       </div>
 
       <!-- Quick search: jump straight to a satellite on the globe -->
@@ -15,7 +15,7 @@
         item-title="name"
         item-value="id"
         :disabled="satellites.length === 0"
-        placeholder="Search satellites  ( / )"
+        :placeholder="t('header.search')"
         prepend-inner-icon="mdi-magnify"
         variant="solo-filled"
         density="compact"
@@ -31,7 +31,7 @@
 
       <!-- Data source menu + catalog status -->
       <div class="status">
-        <v-chip v-if="isLoading" size="small" variant="tonal">Loading catalog…</v-chip>
+        <v-chip v-if="isLoading" size="small" variant="tonal">{{ t('header.loadingCatalog') }}</v-chip>
         <template v-else>
           <v-menu location="bottom end" :close-on-content-click="false">
             <template #activator="{ props }">
@@ -44,16 +44,16 @@
                 append-icon="mdi-chevron-down"
                 link
               >
-                {{ catalog ? sourceLabel : 'No data' }}
+                {{ catalog ? sourceLabel : t('header.noData') }}
               </v-chip>
             </template>
             <v-card min-width="260" rounded="lg">
-              <v-card-title class="text-subtitle-2 pb-0">Data source</v-card-title>
+              <v-card-title class="text-subtitle-2 pb-0">{{ t('header.dataSource') }}</v-card-title>
               <v-list density="compact" nav>
                 <v-list-item
                   v-for="option in dataSourceOptions"
                   :key="option.value"
-                  :title="option.title"
+                  :title="t(option.titleKey)"
                   :active="settings.dataSource === option.value"
                   :prepend-icon="settings.dataSource === option.value ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'"
                   rounded="lg"
@@ -64,8 +64,8 @@
               <v-list density="compact" nav>
                 <v-list-item
                   prepend-icon="mdi-refresh"
-                  title="Refresh data"
-                  subtitle="Clear the cache and download again"
+                  :title="t('header.refresh')"
+                  :subtitle="t('header.refreshHint')"
                   rounded="lg"
                   @click="refreshData"
                 />
@@ -74,8 +74,8 @@
           </v-menu>
 
           <v-chip v-if="catalog" size="small" variant="tonal" prepend-icon="mdi-satellite-variant" class="count-chip">
-            {{ catalog.count.toLocaleString() }}
-            <span class="d-none d-sm-inline ms-1">satellites</span>
+            {{ formatCount(catalog.count) }}
+            <span class="d-none d-sm-inline ms-1">{{ t('common.satellites') }}</span>
           </v-chip>
           <v-chip
             v-if="catalog?.usedFallback"
@@ -85,13 +85,13 @@
             prepend-icon="mdi-alert-outline"
             class="count-chip"
           >
-            Backup source
+            {{ t('header.backupSource') }}
           </v-chip>
         </template>
       </div>
 
       <!-- Clock -->
-      <div class="clock" aria-label="Current UTC time">
+      <div class="clock" :aria-label="t('header.utcTime')">
         <div class="clock-time">{{ utcTime }}</div>
         <div class="clock-caption">{{ utcDate }} · UTC</div>
       </div>
@@ -102,11 +102,11 @@
         size="small"
         icon
         class="fullscreen"
-        :aria-label="isFullscreen ? 'Exit full screen' : 'Enter full screen'"
+        :aria-label="isFullscreen ? t('header.exitFullscreen') : t('header.enterFullscreen')"
         @click="toggleFullscreen"
       >
         <v-icon :icon="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" />
-        <v-tooltip activator="parent" location="bottom">{{ isFullscreen ? 'Exit full screen' : 'Full screen' }}</v-tooltip>
+        <v-tooltip activator="parent" location="bottom">{{ isFullscreen ? t('header.exitFullscreen') : t('header.fullscreen') }}</v-tooltip>
       </v-btn>
 
       <!-- Theme toggle -->
@@ -114,11 +114,11 @@
         variant="tonal"
         size="small"
         icon
-        :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+        :aria-label="isDark ? t('header.toLight') : t('header.toDark')"
         @click="isDark = !isDark"
       >
         <v-icon :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'" />
-        <v-tooltip activator="parent" location="bottom">{{ isDark ? 'Light theme' : 'Dark theme' }}</v-tooltip>
+        <v-tooltip activator="parent" location="bottom">{{ isDark ? t('header.lightTheme') : t('header.darkTheme') }}</v-tooltip>
       </v-btn>
     </div>
   </v-app-bar>
@@ -127,18 +127,21 @@
 <script setup>
 import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
-import { loadSatellites, clearTleCache, SOURCE_LABELS } from '@/services/tle'
+import { loadSatellites, clearTleCache } from '@/services/tle'
+import { formatCount } from '@/utils/format'
 
 const CLOCK_INTERVAL_MS = 1000
 
 const route = useRoute()
 const router = useRouter()
+const { t, te, locale } = useI18n()
 const { settings } = useSettings()
 
 const dataSourceOptions = [
-  { title: 'CelesTrak (full catalog)', value: 'celestrak' },
-  { title: 'SatNOGS (open data)', value: 'satnogs' }
+  { titleKey: 'sources.celestrakOption', value: 'celestrak' },
+  { titleKey: 'sources.satnogsOption', value: 'satnogs' }
 ]
 
 const isDark = computed({
@@ -153,7 +156,10 @@ const isLoading = ref(true)
 const catalog = ref(null)
 // shallowRef: thousands of entries that never mutate
 const satellites = shallowRef([])
-const sourceLabel = computed(() => SOURCE_LABELS[catalog.value?.source] ?? 'Unknown source')
+const sourceLabel = computed(() => {
+  const key = `sources.${catalog.value?.source}`
+  return te(key) ? t(key) : t('sources.unknown')
+})
 
 // Search
 const searchField = ref(null)
@@ -210,7 +216,7 @@ const now = ref(new Date())
 let clockTimer = null
 const utcTime = computed(() => now.value.toISOString().slice(11, 19))
 const utcDate = computed(() =>
-  now.value.toLocaleDateString(undefined, {
+  now.value.toLocaleDateString(locale.value, {
     weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'
   })
 )

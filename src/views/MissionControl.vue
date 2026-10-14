@@ -29,16 +29,21 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import WatchlistPanel from '@/components/mission/WatchlistPanel.vue'
 import MissionViewPanel from '@/components/mission/MissionViewPanel.vue'
 import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 import { useLiveFleet } from '@/composables/useLiveFleet'
 import { useWatchlist } from '@/composables/useWatchlist'
 
-const { satellites, isLoading, errorMessage, warningMessage } = useSatelliteCatalog()
+const { t } = useI18n()
+const { satellites, isLoading, errorKey, warningKey } = useSatelliteCatalog()
 const { ids: watchlist } = useWatchlist()
 
-const notice = computed(() => errorMessage.value || warningMessage.value)
+const notice = computed(() => {
+  const key = errorKey.value || warningKey.value
+  return key ? t(key) : ''
+})
 const selectedId = ref(watchlist.value[0] ?? null)
 
 const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat])))

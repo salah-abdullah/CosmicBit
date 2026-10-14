@@ -1,12 +1,13 @@
 <template>
-  <PanelCard title="Two-line elements">
+  <PanelCard :title="t('detail.rawTle')">
     <template #actions>
       <v-btn size="small" variant="tonal" prepend-icon="mdi-content-copy" @click="emit('copy', rawTle)">
-        Copy
+        {{ t('detail.copy') }}
       </v-btn>
     </template>
 
-    <pre class="tle" aria-label="Raw TLE">{{ rawTle }}</pre>
+    <!-- Fixed-column code: always left to right, also in Arabic -->
+    <pre class="tle" dir="ltr" :aria-label="t('detail.rawTleAria')">{{ rawTle }}</pre>
     <v-chip
       size="small"
       variant="tonal"
@@ -14,13 +15,14 @@
       :prepend-icon="isChecksumValid ? 'mdi-check-circle-outline' : 'mdi-alert-outline'"
       class="mt-3"
     >
-      {{ isChecksumValid ? 'Checksums valid' : 'Checksum mismatch' }}
+      {{ isChecksumValid ? t('detail.checksumValid') : t('detail.checksumMismatch') }}
     </v-chip>
   </PanelCard>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import PanelCard from '@/components/common/PanelCard.vue'
 import { parseTleElements } from '@/services/tleElements'
 
@@ -30,6 +32,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['copy'])
+
+const { t } = useI18n()
 
 const rawTle = computed(() => `${props.satellite.name}\n${props.satellite.tleLine1}\n${props.satellite.tleLine2}`)
 const isChecksumValid = computed(

@@ -14,41 +14,41 @@
     <!-- Catalog analytics -->
     <v-row dense>
       <v-col cols="12" md="6" lg="4">
-        <PanelCard title="Orbit classes" subtitle="From each satellite's period and eccentricity">
+        <PanelCard :title="t('home.orbitClasses')" :subtitle="t('home.orbitClassesSub')">
           <v-skeleton-loader v-if="isLoading" type="image" />
           <OrbitDonut v-else-if="stats" :counts="stats.classCounts" />
         </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6" lg="4">
-        <PanelCard title="Launches by year" subtitle="Active satellites by launch year">
+        <PanelCard :title="t('home.launches')" :subtitle="t('home.launchesSub')">
           <v-skeleton-loader v-if="isLoading" type="image" max-height="190" />
-          <BarChart v-else-if="stats" :items="stats.launchesByYear" label="Satellites by launch year" />
+          <BarChart v-else-if="stats" :items="stats.launchesByYear" :label="t('home.launchesAria')" />
         </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6" lg="4">
-        <PanelCard title="Altitude distribution" subtitle="Mean orbit altitude in km">
+        <PanelCard :title="t('home.altitude')" :subtitle="t('home.altitudeSub')">
           <v-skeleton-loader v-if="isLoading" type="image" max-height="190" />
           <BarChart
             v-else-if="stats"
             :items="stats.altitudeBands"
             show-values
-            label="Satellites by altitude band"
+            :label="t('home.altitudeAria')"
             color="linear-gradient(180deg, #81c784, #4fc3f7)"
           />
         </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6">
-        <PanelCard title="Largest constellations" subtitle="Select one to filter the satellite list">
+        <PanelCard :title="t('home.constellations')" :subtitle="t('home.constellationsSub')">
           <v-skeleton-loader v-if="isLoading" type="list-item@4" />
           <ConstellationList v-else-if="stats" :groups="stats.topConstellations" @select="openConstellation" />
         </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6">
-        <PanelCard title="Data health" subtitle="How fresh and how broad the loaded data is">
+        <PanelCard :title="t('home.health')" :subtitle="t('home.healthSub')">
           <v-skeleton-loader v-if="isLoading" type="list-item@4" />
           <FactList v-else-if="stats" :items="healthFacts" />
         </PanelCard>
@@ -60,24 +60,28 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import PanelCard from '@/components/common/PanelCard.vue'
 import FactList from '@/components/common/FactList.vue'
 import StatCard from '@/components/home/StatCard.vue'
 import OrbitDonut from '@/components/home/OrbitDonut.vue'
 import BarChart from '@/components/home/BarChart.vue'
 import ConstellationList from '@/components/home/ConstellationList.vue'
-import { SOURCE_LABELS } from '@/services/tle'
 import { analyzeSatellites } from '@/services/stats'
 import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 import { useSettings } from '@/composables/useSettings'
-import { DASH, formatAge, formatDistanceKm } from '@/utils/format'
+import { DASH, formatAge, formatCount, formatDistanceKm, formatFixed } from '@/utils/format'
 
 const router = useRouter()
+const { t, te } = useI18n()
 const { settings } = useSettings()
-const { satellites, source, isLoading, errorMessage, warningMessage } = useSatelliteCatalog()
+const { satellites, source, isLoading, errorKey, warningKey } = useSatelliteCatalog()
 
-const notice = computed(() => errorMessage.value || warningMessage.value)
-const sourceLabel = computed(() => SOURCE_LABELS[source.value] ?? 'Unknown source')
+const notice = computed(() => {
+  const key = errorKey.value || warningKey.value
+  return key ? t(key) : ''
+})
+const sourceLabel = computed(() => (te(`sources.${source.value}`) ? t(`sources.${source.value}`) : t('sources.unknown')))
 const stats = computed(() => (satellites.value.length ? analyzeSatellites(satellites.value) : null))
 
 const statCards = computed(() => {
@@ -85,29 +89,29 @@ const statCards = computed(() => {
   return [
     {
       icon: 'mdi-satellite-variant',
-      label: 'Satellites tracked',
-      value: s ? s.total.toLocaleString() : DASH,
-      hint: `Source: ${sourceLabel.value}`,
+      label: t('home.tracked'),
+      value: s ? formatCount(s.total) : DASH,
+      hint: t('home.source', { source: sourceLabel.value }),
       color: '#4fc3f7'
     },
     {
       icon: 'mdi-arrow-expand-vertical',
-      label: 'Average altitude',
+      label: t('home.averageAltitude'),
       value: formatDistanceKm(s?.averageAltitudeKm, settings.distanceUnit),
-      hint: 'Mean of perigee and apogee',
+      hint: t('home.averageAltitudeHint'),
       color: '#81c784'
     },
     {
       icon: 'mdi-arrow-up-bold-circle-outline',
-      label: 'Highest apogee',
+      label: t('home.highestApogee'),
       value: formatDistanceKm(s?.highest?.apogeeKm, settings.distanceUnit),
       hint: s?.highest?.name,
       color: '#ffb74d'
     },
     {
       icon: 'mdi-timer-sand',
-      label: 'Shortest orbit',
-      value: s?.fastest ? `${s.fastest.periodMin.toFixed(1)} min` : DASH,
+      label: t('home.shortestOrbit'),
+      value: formatFixed(s?.fastest?.periodMin, 1, ' min'),
       hint: s?.fastest?.name,
       color: '#ba68c8'
     }
@@ -118,12 +122,12 @@ const healthFacts = computed(() => {
   const s = stats.value
   if (!s) return []
   return [
-    { label: 'Data source', value: sourceLabel.value },
-    { label: 'Median TLE age', value: formatAge(s.medianTleAgeDays) },
-    { label: 'Older than 30 days', value: `${(s.staleShare * 100).toFixed(1)}%` },
-    { label: 'Orbits analysed', value: `${s.analyzed.toLocaleString()} of ${s.total.toLocaleString()}` },
-    { label: 'Oldest launch', value: s.oldestLaunchYear ?? DASH },
-    { label: 'Newest launch', value: s.newestLaunchYear ?? DASH }
+    { label: t('home.dataSource'), value: sourceLabel.value },
+    { label: t('home.medianAge'), value: formatAge(s.medianTleAgeDays) },
+    { label: t('home.stale'), value: formatFixed(s.staleShare * 100, 1, ' %') },
+    { label: t('home.analysed'), value: t('home.countOf', { count: formatCount(s.analyzed), total: formatCount(s.total) }) },
+    { label: t('home.oldestLaunch'), value: s.oldestLaunchYear ?? DASH },
+    { label: t('home.newestLaunch'), value: s.newestLaunchYear ?? DASH }
   ]
 })
 

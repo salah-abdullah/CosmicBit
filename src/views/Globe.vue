@@ -27,7 +27,7 @@
       :satellites="satellites"
       :current="currentSatellite"
       :is-loading="isLoading"
-      :error-message="errorMessage"
+      :error-message="errorKey ? t(errorKey) : ''"
       :class-counts="classCounts"
       :visible-count="visibleIds.size"
     />
@@ -45,6 +45,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import CesiumGlobe from '@/components/globe/CesiumGlobe.vue'
 import SatelliteTooltip from '@/components/globe/SatelliteTooltip.vue'
 import SatellitePicker from '@/components/globe/SatellitePicker.vue'
@@ -58,7 +59,8 @@ const DEFAULT_SATELLITE_ID = '25544' // ISS
 const route = useRoute()
 const router = useRouter()
 const { settings } = useSettings()
-const { satellites, isLoading, errorMessage, ready } = useSatelliteCatalog()
+const { t } = useI18n()
+const { satellites, isLoading, errorKey, ready } = useSatelliteCatalog()
 
 const globe = ref(null)
 const selectedId = ref('')

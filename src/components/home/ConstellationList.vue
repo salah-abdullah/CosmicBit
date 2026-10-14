@@ -6,7 +6,7 @@
         <span class="bar-track">
           <span class="bar-fill" :style="{ width: barWidth(group.count) }" />
         </span>
-        <span class="bar-count">{{ group.count.toLocaleString() }}</span>
+        <span class="bar-count">{{ formatCount(group.count) }}</span>
       </button>
     </li>
   </ul>
@@ -14,6 +14,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { formatCount } from '@/utils/format'
 
 const props = defineProps({
   // [{ name, count }], largest first

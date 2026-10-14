@@ -1,5 +1,5 @@
 <template>
-  <PanelCard title="Orbital elements" subtitle="Decoded from the two-line element set">
+  <PanelCard :title="t('detail.elements')" :subtitle="t('detail.elementsSub')">
     <div class="element-groups">
       <section v-for="group in groups" :key="group.title">
         <h3 class="group-title">{{ group.title }}</h3>
@@ -11,6 +11,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import PanelCard from '@/components/common/PanelCard.vue'
 import FactList from '@/components/common/FactList.vue'
 import { tleDetails } from '@/services/stats'
@@ -25,6 +26,7 @@ const props = defineProps({
   satellite: { type: Object, required: true }
 })
 
+const { t } = useI18n()
 const { settings } = useSettings()
 
 const elements = computed(() => parseTleElements(props.satellite.tleLine1, props.satellite.tleLine2))
@@ -35,11 +37,21 @@ const scientific = value => (value === null ? DASH : value.toExponential(4))
 
 function ageLabel(days) {
   if (days === null || days === undefined) return DASH
-  return days < 1 ? `${Math.round(days * HOURS_PER_DAY)} hours old` : `${Math.round(days)} days old`
+  if (days < 1) {
+    const hours = Math.round(days * HOURS_PER_DAY)
+    return t('detail.hoursOld', { n: hours }, hours)
+  }
+  const wholeDays = Math.round(days)
+  return t('detail.daysOld', { n: wholeDays }, wholeDays)
 }
 
 function formatEpoch(epochMs) {
   return epochMs ? new Date(epochMs).toISOString().replace('T', ' ').slice(0, 19) : DASH
+}
+
+// One row: label and optional hint come from `detail.rows.<key>` / `detail.rows.<key>Hint`
+function row(key, value, hasHint = false) {
+  return { label: t(`detail.rows.${key}`), value, hint: hasHint ? t(`detail.rows.${key}Hint`) : '' }
 }
 
 const groups = computed(() => {
@@ -47,40 +59,40 @@ const groups = computed(() => {
   const d = details.value
   return [
     {
-      title: 'Orbit shape',
+      title: t('detail.groups.shape'),
       rows: [
-        { label: 'Perigee', value: km(e.perigeeKm), hint: 'Lowest point of the orbit above the surface' },
-        { label: 'Apogee', value: km(e.apogeeKm), hint: 'Highest point of the orbit above the surface' },
-        { label: 'Semi-major axis', value: km(e.semiMajorAxisKm), hint: 'Half the longest diameter of the orbit ellipse, from Earth\'s centre' },
-        { label: 'Eccentricity', value: fixed(e.eccentricity, 7), hint: '0 is a perfect circle; closer to 1 is more stretched' }
+        row('perigee', km(e.perigeeKm), true),
+        row('apogee', km(e.apogeeKm), true),
+        row('semiMajorAxis', km(e.semiMajorAxisKm), true),
+        row('eccentricity', fixed(e.eccentricity, 7), true)
       ]
     },
     {
-      title: 'Orientation',
+      title: t('detail.groups.orientation'),
       rows: [
-        { label: 'Inclination', value: fixed(e.inclination, 4, '°'), hint: 'Tilt of the orbit relative to the equator' },
-        { label: 'RAAN', value: fixed(e.raan, 4, '°'), hint: 'Right ascension of the ascending node: where the orbit crosses the equator going north' },
-        { label: 'Arg. of perigee', value: fixed(e.argOfPerigee, 4, '°'), hint: 'Angle from the ascending node to the lowest point' },
-        { label: 'Mean anomaly', value: fixed(e.meanAnomaly, 4, '°'), hint: 'Where the satellite was along its orbit at the epoch' }
+        row('inclination', fixed(e.inclination, 4, '°'), true),
+        row('raan', fixed(e.raan, 4, '°'), true),
+        row('argOfPerigee', fixed(e.argOfPerigee, 4, '°'), true),
+        row('meanAnomaly', fixed(e.meanAnomaly, 4, '°'), true)
       ]
     },
     {
-      title: 'Motion',
+      title: t('detail.groups.motion'),
       rows: [
-        { label: 'Period', value: fixed(e.periodMin, 2, ' min') },
-        { label: 'Mean motion', value: fixed(e.meanMotion, 8, ' rev/day') },
-        { label: 'Mean motion dot', value: scientific(e.meanMotionDot), hint: 'Rate of change of mean motion (rev/day²) / 2' },
-        { label: 'B* drag term', value: scientific(e.bstar), hint: 'How strongly atmospheric drag slows the satellite' }
+        row('period', fixed(e.periodMin, 2, ' min')),
+        row('meanMotion', fixed(e.meanMotion, 8, ` ${t('detail.revPerDay')}`)),
+        row('meanMotionDot', scientific(e.meanMotionDot), true),
+        row('bstar', scientific(e.bstar), true)
       ]
     },
     {
-      title: 'Element set',
+      title: t('detail.groups.elementSet'),
       rows: [
-        { label: 'Epoch (UTC)', value: formatEpoch(d.epochMs) },
-        { label: 'Data age', value: ageLabel(d.ageDays) },
-        { label: 'Revolution no.', value: e.revolutionNumber?.toLocaleString() ?? DASH, hint: 'Orbits completed at the epoch (wraps at 100,000)' },
-        { label: 'Element set no.', value: e.elementSet ?? DASH },
-        { label: 'Classification', value: e.classification ?? DASH }
+        row('epoch', formatEpoch(d.epochMs)),
+        row('dataAge', ageLabel(d.ageDays)),
+        row('revolution', fixed(e.revolutionNumber, 0), true),
+        row('elementSet', e.elementSet ?? DASH),
+        row('classification', e.classification ?? DASH)
       ]
     }
   ]

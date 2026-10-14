@@ -1,8 +1,8 @@
 <template>
-  <SettingRow title="View mode" description="Show Earth as a globe or a flat map.">
+  <SettingRow :title="t('settings.viewMode')" :description="t('settings.viewModeDesc')">
     <v-select
       v-model="settings.sceneMode"
-      :items="SCENE_MODE_OPTIONS"
+      :items="sceneModeOptions"
       class="setting-control"
       density="compact"
       variant="outlined"
@@ -10,10 +10,10 @@
     />
   </SettingRow>
 
-  <SettingRow title="Base map" description="Imagery drawn on the Earth's surface.">
+  <SettingRow :title="t('settings.baseMap')" :description="t('settings.baseMapDesc')">
     <v-select
       v-model="settings.baseMap"
-      :items="BASE_MAP_OPTIONS"
+      :items="baseMapOptions"
       class="setting-control"
       density="compact"
       variant="outlined"
@@ -21,7 +21,7 @@
     />
   </SettingRow>
 
-  <SettingRow title="Map brightness" description="Dim or brighten the base map.">
+  <SettingRow :title="t('settings.brightness')" :description="t('settings.brightnessDesc')">
     <v-slider
       v-model="settings.imageryBrightness"
       class="setting-control"
@@ -37,30 +37,33 @@
   <SettingRow
     v-for="toggle in TOGGLES"
     :key="toggle.key"
-    :title="toggle.title"
-    :description="toggle.description"
+    :title="t(`settings.${toggle.messageKey}`)"
+    :description="t(`settings.${toggle.messageKey}Desc`)"
   >
     <v-switch v-model="settings[toggle.key]" color="primary" hide-details density="compact" />
   </SettingRow>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
 import { useSettings } from '@/composables/useSettings'
 
-const SCENE_MODE_OPTIONS = [
-  { title: '3D globe', value: '3D' },
-  { title: '2D map', value: '2D' },
-  { title: 'Columbus view (2.5D)', value: 'Columbus' }
-]
-const BASE_MAP_OPTIONS = ['Satellite', 'Street', 'Dark', 'Light']
+const SCENE_MODES = ['3D', '2D', 'Columbus']
+const BASE_MAPS = ['Satellite', 'Street', 'Dark', 'Light']
+// Setting key -> message key under `settings`
 const TOGGLES = [
-  { key: 'showAtmosphere', title: 'Atmosphere', description: 'Glow around the Earth\'s edge.' },
-  { key: 'enableLighting', title: 'Day / night lighting', description: 'Shade the night side. Uses more GPU.' },
-  { key: 'showGrid', title: 'Grid lines', description: 'Overlay latitude and longitude lines.' },
-  { key: 'showStars', title: 'Stars', description: 'Show the star background.' },
-  { key: 'showSunMoon', title: 'Sun and moon', description: 'Show them in space around the globe.' }
+  { key: 'showAtmosphere', messageKey: 'atmosphere' },
+  { key: 'enableLighting', messageKey: 'lighting' },
+  { key: 'showGrid', messageKey: 'grid' },
+  { key: 'showStars', messageKey: 'stars' },
+  { key: 'showSunMoon', messageKey: 'sunMoon' }
 ]
 
+const { t } = useI18n()
 const { settings } = useSettings()
+
+const sceneModeOptions = computed(() => SCENE_MODES.map(value => ({ value, title: t(`settings.sceneModes.${value}`) })))
+const baseMapOptions = computed(() => BASE_MAPS.map(value => ({ value, title: t(`settings.baseMaps.${value}`) })))
 </script>

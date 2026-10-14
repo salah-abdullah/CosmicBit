@@ -1,6 +1,6 @@
 <template>
   <div class="track-map">
-    <svg :viewBox="`0 ${VIEW_TOP} ${MAP_SIZE} ${VIEW_HEIGHT}`" role="img" :aria-label="`Ground track of ${label}`">
+    <svg :viewBox="`0 ${VIEW_TOP} ${MAP_SIZE} ${VIEW_HEIGHT}`" role="img" :aria-label="t('mission.groundTrack', { name: label })">
       <image
         v-for="tile in TILES"
         :key="`${tile.x}-${tile.y}`"
@@ -44,14 +44,14 @@
       </g>
     </svg>
 
-    <ul class="legend" aria-label="Map legend">
+    <ul class="legend" :aria-label="t('mission.mapLegend')">
       <li v-for="pass in PASSES" :key="pass.key">
         <span class="legend-line" :style="{ background: pass.color }" />
-        {{ pass.label }}
+        {{ t(pass.labelKey) }}
       </li>
       <li>
         <span class="legend-dot" />
-        Now
+        {{ t('passes.now') }}
       </li>
     </ul>
   </div>
@@ -59,6 +59,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   // [lat, lon, t] samples in degrees, t from -1 (past) through 0 (now) to 1 (future)
@@ -70,6 +71,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select'])
+
+const { t } = useI18n()
 
 // Web Mercator world at zoom 1: 2x2 tiles of 256px, rendered into a 512px viewBox
 const MAP_SIZE = 512
@@ -84,9 +87,9 @@ const TRACK_END = 1.5 // the track spans ±1.5 orbits
 const FADE_SPAN = 0.3 // orbits over which each outer end fades out
 // Same colors as the globe: grey previous orbit, yellow current, green next
 const PASSES = [
-  { key: 'past', label: 'Previous orbit', color: '#b0bec5', opacity: 0.85 },
-  { key: 'current', label: 'Current orbit', color: '#ffd600', opacity: 1 },
-  { key: 'next', label: 'Next orbit', color: '#69f0ae', opacity: 0.9 }
+  { key: 'past', labelKey: 'passes.previous', color: '#b0bec5', opacity: 0.85 },
+  { key: 'current', labelKey: 'passes.current', color: '#ffd600', opacity: 1 },
+  { key: 'next', labelKey: 'passes.next', color: '#69f0ae', opacity: 0.9 }
 ]
 const TILES = [
   { x: 0, y: 0 }, { x: 1, y: 0 },

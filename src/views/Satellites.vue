@@ -2,13 +2,13 @@
   <v-container class="catalog">
     <header class="catalog-header">
       <div>
-        <div class="eyebrow"><v-icon icon="mdi-satellite-variant" size="small" /> Catalog</div>
-        <h1 class="text-h4 font-weight-bold">Satellites</h1>
+        <div class="eyebrow"><v-icon icon="mdi-satellite-variant" size="small" /> {{ t('catalog.eyebrow') }}</div>
+        <h1 class="text-h4 font-weight-bold">{{ t('nav.satellites') }}</h1>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          {{ isLoading ? 'Loading catalog…' : `${filtered.length.toLocaleString()} of ${rows.length.toLocaleString()} satellites` }}
+          {{ isLoading ? t('catalog.loading') : t('catalog.count', { shown: formatCount(filtered.length), total: formatCount(rows.length) }) }}
         </p>
       </div>
-      <v-btn to="/globe" variant="tonal" prepend-icon="mdi-earth" rounded="lg">Open globe</v-btn>
+      <v-btn to="/globe" variant="tonal" prepend-icon="mdi-earth" rounded="lg">{{ t('catalog.openGlobe') }}</v-btn>
     </header>
 
     <v-alert v-if="notice" :type="rows.length ? 'warning' : 'error'" variant="tonal" class="mb-4" closable>
@@ -17,7 +17,7 @@
 
     <v-text-field
       v-model="search"
-      placeholder="Search by name, NORAD ID or launch (e.g. 1998-067A)"
+      :placeholder="t('catalog.search')"
       prepend-inner-icon="mdi-magnify"
       variant="solo-filled"
       flat
@@ -28,18 +28,18 @@
     />
 
     <v-chip-group v-model="orbitFilter" class="filters" selected-class="text-primary" mandatory>
-      <v-chip :value="ALL_ORBITS" variant="tonal" filter>All {{ rows.length.toLocaleString() }}</v-chip>
+      <v-chip :value="ALL_ORBITS" variant="tonal" filter>{{ t('catalog.all', { count: formatCount(rows.length) }) }}</v-chip>
       <v-chip v-for="cls in ORBIT_CLASSES" :key="cls.key" :value="cls.key" variant="tonal" filter>
         <span class="dot" :style="{ backgroundColor: cls.color }" />
-        {{ cls.key }} {{ (counts[cls.key] ?? 0).toLocaleString() }}
+        {{ cls.key }} {{ formatCount(counts[cls.key] ?? 0) }}
       </v-chip>
     </v-chip-group>
 
     <v-card variant="flat" border rounded="xl" class="list-card">
-      <EmptyState v-if="isLoading" loading text="Loading satellites…" />
+      <EmptyState v-if="isLoading" loading :text="t('catalog.loadingRows')" />
       <EmptyState
         v-else-if="filtered.length === 0"
-        :text="rows.length ? 'No satellites match your filters.' : 'No satellite data available.'"
+        :text="rows.length ? t('catalog.noMatch') : t('catalog.noData')"
       />
       <template v-else>
         <CatalogTable v-model:sort-key="sortKey" v-model:sort-desc="sortDesc" :rows="pageRows" />
@@ -52,19 +52,25 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/common/EmptyState.vue'
 import CatalogTable from '@/components/satellites/CatalogTable.vue'
 import CatalogPager from '@/components/satellites/CatalogPager.vue'
 import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { ALL_ORBITS, buildCatalogRow, filterCatalogRows, sortCatalogRows } from '@/services/catalog'
+import { formatCount } from '@/utils/format'
 
 const DEFAULT_PAGE_SIZE = 50
 
 const route = useRoute()
-const { satellites, isLoading, errorMessage, warningMessage } = useSatelliteCatalog()
+const { t } = useI18n()
+const { satellites, isLoading, errorKey, warningKey } = useSatelliteCatalog()
 
-const notice = computed(() => errorMessage.value || warningMessage.value)
+const notice = computed(() => {
+  const key = errorKey.value || warningKey.value
+  return key ? t(key) : ''
+})
 const search = ref(String(route.query.q ?? ''))
 const sortKey = ref('name')
 const sortDesc = ref(false)

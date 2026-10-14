@@ -18,7 +18,7 @@
         variant="flat"
         prepend-icon="mdi-earth"
       >
-        Track in 3D
+        {{ t('common.trackIn3d') }}
       </v-btn>
       <v-btn
         variant="tonal"
@@ -26,11 +26,11 @@
         :disabled="!isWatchedNow && isFull"
         @click="toggle(satellite.id)"
       >
-        {{ isWatchedNow ? 'Watching' : 'Watch' }}
+        {{ isWatchedNow ? t('detail.watching') : t('detail.watch') }}
       </v-btn>
-      <v-btn variant="tonal" icon aria-label="Copy link to this page" @click="emit('copy-link')">
+      <v-btn variant="tonal" icon :aria-label="t('detail.copyLinkAria')" @click="emit('copy-link')">
         <v-icon icon="mdi-link-variant" />
-        <v-tooltip activator="parent" location="bottom">Copy link</v-tooltip>
+        <v-tooltip activator="parent" location="bottom">{{ t('detail.copyLink') }}</v-tooltip>
       </v-btn>
     </div>
   </header>
@@ -38,8 +38,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
-import { ORBIT_CLASSES, orbitClassOf, tleDetails } from '@/services/stats'
+import { orbitClassOf, tleDetails } from '@/services/stats'
 import { useWatchlist } from '@/composables/useWatchlist'
 
 const props = defineProps({
@@ -49,14 +50,12 @@ const props = defineProps({
 
 const emit = defineEmits(['copy-link'])
 
+const { t } = useI18n()
 const { isFull, isWatched, toggle } = useWatchlist()
 
 const details = computed(() => tleDetails(props.satellite.tleLine1))
 const orbitClass = computed(() => orbitClassOf(props.satellite.tleLine2))
-const orbitLabel = computed(() => {
-  const label = ORBIT_CLASSES.find(cls => cls.key === orbitClass.value)?.label
-  return label ? `${label} orbit` : ''
-})
+const orbitLabel = computed(() => (orbitClass.value ? t(`orbit.${orbitClass.value}.name`) : ''))
 const isWatchedNow = computed(() => isWatched(props.satellite.id))
 </script>
 

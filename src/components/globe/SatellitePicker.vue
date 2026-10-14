@@ -2,7 +2,7 @@
   <v-card class="picker" rounded="xl" elevation="8">
     <div class="picker-heading">
       <v-icon icon="mdi-satellite-variant" color="primary" />
-      <span class="text-subtitle-1 font-weight-semibold">Satellite</span>
+      <span class="text-subtitle-1 font-weight-semibold">{{ t('globe.satellite') }}</span>
       <v-chip
         v-if="current"
         size="x-small"
@@ -11,7 +11,7 @@
         class="ms-auto"
         prepend-icon="mdi-circle-medium"
       >
-        Live
+        {{ t('globe.live') }}
       </v-chip>
     </div>
 
@@ -22,13 +22,13 @@
       item-value="id"
       :loading="isLoading"
       :disabled="isLoading || !!errorMessage"
-      placeholder="Search satellites"
+      :placeholder="t('globe.search')"
       prepend-inner-icon="mdi-magnify"
       variant="solo-filled"
       density="comfortable"
       flat
       hide-details
-      no-data-text="No satellites found"
+      :no-data-text="t('globe.noResults')"
     />
 
     <v-alert v-if="errorMessage" type="error" variant="tonal" density="compact" class="mt-3">
@@ -36,9 +36,9 @@
     </v-alert>
 
     <div v-if="current" class="row mt-3">
-      <span class="text-caption text-medium-emphasis">NORAD ID {{ current.id }}</span>
+      <span class="text-caption text-medium-emphasis">{{ t('globe.noradId', { id: current.id }) }}</span>
       <v-btn :to="`/satellites/${current.id}`" size="x-small" variant="tonal" append-icon="mdi-arrow-right">
-        Overview
+        {{ t('common.overview') }}
       </v-btn>
     </div>
 
@@ -46,9 +46,9 @@
     <v-divider class="my-3" />
     <div class="row">
       <div>
-        <div class="text-subtitle-2">All satellites</div>
+        <div class="text-subtitle-2">{{ t('globe.allSatellites') }}</div>
         <div class="text-caption text-medium-emphasis">
-          {{ settings.showCatalog ? `${visibleCount.toLocaleString()} shown · click one to select it` : 'Hidden' }}
+          {{ settings.showCatalog ? t('globe.shown', { count: formatCount(visibleCount) }) : t('globe.hidden') }}
         </div>
       </div>
       <v-switch
@@ -57,24 +57,26 @@
         density="compact"
         hide-details
         :disabled="isLoading"
-        aria-label="Show all satellites"
+        :aria-label="t('globe.showAll')"
       />
     </div>
     <template v-if="settings.showCatalog">
       <v-chip-group v-model="orbitFilter" multiple column class="mt-1">
         <v-chip v-for="cls in ORBIT_CLASSES" :key="cls.key" :value="cls.key" size="small" variant="tonal" filter>
           <span class="dot" :style="{ backgroundColor: cls.color }" />
-          {{ cls.key }} {{ (classCounts[cls.key] ?? 0).toLocaleString() }}
+          {{ cls.key }} {{ formatCount(classCounts[cls.key] ?? 0) }}
         </v-chip>
       </v-chip-group>
-      <v-checkbox v-model="watchlistOnly" label="Only my watchlist" density="compact" hide-details color="primary" />
+      <v-checkbox v-model="watchlistOnly" :label="t('globe.watchlistOnly')" density="compact" hide-details color="primary" />
     </template>
   </v-card>
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { useSettings } from '@/composables/useSettings'
+import { formatCount } from '@/utils/format'
 
 defineProps({
   satellites: { type: Array, required: true },
@@ -92,6 +94,7 @@ const selectedId = defineModel('selectedId', { type: String, default: '' })
 const orbitFilter = defineModel('orbitFilter', { type: Array, required: true })
 const watchlistOnly = defineModel('watchlistOnly', { type: Boolean, default: false })
 
+const { t } = useI18n()
 const { settings } = useSettings()
 </script>
 

@@ -4,11 +4,11 @@
       v-for="item in items"
       :key="item.label"
       class="col"
-      :title="`${item.title ?? item.label}: ${item.value.toLocaleString()}`"
+      :title="`${item.title ?? item.label}: ${formatCount(item.value)}`"
     >
       <div class="plot">
         <span v-if="showValues" class="val" :style="{ bottom: heightOf(item) }">
-          {{ item.value.toLocaleString() }}
+          {{ formatCount(item.value) }}
         </span>
         <span class="bar" :style="{ height: heightOf(item), background: color }" />
       </div>
@@ -19,6 +19,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { formatCount } from '@/utils/format'
 
 const props = defineProps({
   // [{ label, value, title? }]

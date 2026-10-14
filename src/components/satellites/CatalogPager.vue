@@ -1,7 +1,7 @@
 <template>
   <div class="pager">
     <div class="pager-info">
-      {{ rangeStart.toLocaleString() }}–{{ rangeEnd.toLocaleString() }} of {{ total.toLocaleString() }}
+      {{ t('catalog.range', { start: formatCount(rangeStart), end: formatCount(rangeEnd), total: formatCount(total) }) }}
     </div>
     <v-pagination
       v-model="page"
@@ -12,7 +12,7 @@
       active-color="primary"
     />
     <div class="pager-size">
-      <span class="pager-label">Rows per page</span>
+      <span class="pager-label">{{ t('catalog.rowsPerPage') }}</span>
       <v-select
         v-model="pageSize"
         :items="PAGE_SIZES"
@@ -28,6 +28,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useI18n } from 'vue-i18n'
+import { formatCount } from '@/utils/format'
 
 const PAGE_SIZES = [25, 50, 100]
 
@@ -40,6 +42,7 @@ const page = defineModel('page', { type: Number, default: 1 })
 const pageSize = defineModel('pageSize', { type: Number, default: 50 })
 
 const { mdAndUp } = useDisplay()
+const { t } = useI18n()
 
 const pageCount = computed(() => Math.max(1, Math.ceil(props.total / pageSize.value)))
 const rangeStart = computed(() => (props.total ? (page.value - 1) * pageSize.value + 1 : 0))

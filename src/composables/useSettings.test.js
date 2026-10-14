@@ -32,6 +32,13 @@ describe('useSettings', () => {
     expect('legacyOption' in settings).toBe(false)
   })
 
+  it('keeps a saved language and drops an unsupported one', async () => {
+    const saved = await loadWith(JSON.stringify({ locale: 'ku' }))
+    expect(saved.settings.locale).toBe('ku')
+    const unsupported = await loadWith(JSON.stringify({ locale: 'xx' }))
+    expect(unsupported.settings.locale).toBe(unsupported.defaultSettings.locale)
+  })
+
   it('falls back to the defaults when the saved JSON is corrupted', async () => {
     const { settings, defaultSettings } = await loadWith('{not json')
     expect({ ...settings }).toEqual(defaultSettings)

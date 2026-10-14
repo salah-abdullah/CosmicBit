@@ -1,22 +1,28 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   DASH,
   formatAge,
+  formatCount,
   formatDistance,
   formatDistanceKm,
   formatFixed,
   formatLatitude,
   formatLongitude,
-  formatSpeed
+  formatSpeed,
+  numberLocale
 } from './format'
+
+afterEach(() => {
+  numberLocale.value = 'en'
+})
 
 describe('formatDistance', () => {
   it('formats meters as kilometers by default', () => {
-    expect(formatDistance(1_234_560)).toBe('1234.56 km')
+    expect(formatDistance(1_234_560)).toBe('1,234.56 km')
   })
 
   it('formats meters as miles', () => {
-    expect(formatDistance(1_609_344, 'miles')).toBe('1000.00 mi')
+    expect(formatDistance(1_609_344, 'miles')).toBe('1,000.00 mi')
   })
 })
 
@@ -43,7 +49,7 @@ describe('formatLatitude / formatLongitude', () => {
 describe('formatDistanceKm', () => {
   it('takes kilometres', () => {
     expect(formatDistanceKm(408)).toBe('408.00 km')
-    expect(formatDistanceKm(1609.344, 'miles')).toBe('1000.00 mi')
+    expect(formatDistanceKm(1609.344, 'miles')).toBe('1,000.00 mi')
   })
 
   it('shows a dash for missing values', () => {
@@ -74,5 +80,29 @@ describe('formatFixed', () => {
   it('formats with a suffix, or a dash when missing', () => {
     expect(formatFixed(51.64159, 2, '°')).toBe('51.64°')
     expect(formatFixed(null, 2)).toBe(DASH)
+  })
+})
+
+describe('German number format', () => {
+  it('uses a decimal comma and dot grouping', () => {
+    numberLocale.value = 'de'
+    expect(formatDistance(1_234_560)).toBe('1.234,56 km')
+    expect(formatFixed(51.64159, 2, '°')).toBe('51,64°')
+    expect(formatCount(12345)).toBe('12.345')
+  })
+
+  it('uses German units and compass letters', () => {
+    numberLocale.value = 'de'
+    expect(formatAge(0.25)).toBe('6 Std.')
+    expect(formatAge(3.4)).toBe('3 Tg.')
+    expect(formatLongitude(151.2093, 'DMS')).toBe('151° 12\' 33,5" O')
+  })
+})
+
+describe('right-to-left languages', () => {
+  it('keeps values with units left to right in Arabic', () => {
+    numberLocale.value = 'ar'
+    expect(formatDistance(541_680)).toBe('\u2066541.68 km\u2069')
+    expect(formatFixed(95.8, 1, ' min')).toBe('\u206695.8 min\u2069')
   })
 })

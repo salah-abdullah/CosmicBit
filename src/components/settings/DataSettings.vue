@@ -1,12 +1,8 @@
 <template>
-  <SettingRow title="Data source">
-    <template #description>
-      Where satellite orbits (TLEs) are loaded from. If the chosen source is down,
-      the app falls back to the others. Reload the page after changing it.
-    </template>
+  <SettingRow :title="t('settings.dataSource')" :description="t('settings.dataSourceDesc')">
     <v-select
       v-model="settings.dataSource"
-      :items="DATA_SOURCE_OPTIONS"
+      :items="dataSourceOptions"
       class="setting-control"
       density="compact"
       variant="outlined"
@@ -16,13 +12,16 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
 import { useSettings } from '@/composables/useSettings'
 
-const DATA_SOURCE_OPTIONS = [
-  { title: 'CelesTrak (full catalog)', value: 'celestrak' },
-  { title: 'SatNOGS (open data)', value: 'satnogs' }
-]
-
+const { t } = useI18n()
 const { settings } = useSettings()
+
+const dataSourceOptions = computed(() => [
+  { title: t('sources.celestrakOption'), value: 'celestrak' },
+  { title: t('sources.satnogsOption'), value: 'satnogs' }
+])
 </script>

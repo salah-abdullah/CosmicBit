@@ -4,15 +4,15 @@
     <v-navigation-drawer v-model="drawer" :rail="rail" permanent @click="rail = false">
       <!-- Brand: the mark when collapsed, mark and name when expanded -->
       <div class="brand" :class="{ 'is-rail': rail }">
-        <router-link to="/home" class="brand-link" aria-label="CosmicBit home">
+        <router-link to="/home" class="brand-link" :aria-label="t('app.home')">
           <AppLogo :size="32" :with-name="!rail" />
         </router-link>
         <v-btn
           v-if="!rail"
-          icon="mdi-chevron-left"
+          :icon="vuetifyLocale.isRtl.value ? 'mdi-chevron-right' : 'mdi-chevron-left'"
           variant="text"
           size="small"
-          aria-label="Collapse sidebar"
+          :aria-label="t('nav.collapse')"
           @click.stop="rail = true"
         />
       </div>
@@ -24,7 +24,7 @@
           v-for="item in navItems"
           :key="item.to"
           :prepend-icon="item.icon"
-          :title="item.title"
+          :title="t(item.titleKey)"
           :to="item.to"
           link
           router
@@ -43,28 +43,51 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { useTheme } from 'vuetify'
+import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useLocale, useTheme } from 'vuetify'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import { useSettings } from '@/composables/useSettings'
+import { numberLocale } from '@/utils/format'
+import { isRtl } from '@/i18n/locales'
+
+const APP_NAME = 'CosmicBit'
 
 const drawer = ref(true)
 const rail = ref(true)
 
 const navItems = [
-  { title: 'Home', to: '/home', icon: 'mdi-home' },
-  { title: 'Mission control', to: '/mission', icon: 'mdi-radar' },
-  { title: 'Globe', to: '/globe', icon: 'mdi-earth' },
-  { title: 'Satellites', to: '/satellites', icon: 'mdi-satellite-variant' },
-  { title: 'Settings', to: '/settings', icon: 'mdi-cog' }
+  { titleKey: 'nav.home', to: '/home', icon: 'mdi-home' },
+  { titleKey: 'nav.mission', to: '/mission', icon: 'mdi-radar' },
+  { titleKey: 'nav.globe', to: '/globe', icon: 'mdi-earth' },
+  { titleKey: 'nav.satellites', to: '/satellites', icon: 'mdi-satellite-variant' },
+  { titleKey: 'nav.settings', to: '/settings', icon: 'mdi-cog' }
 ]
 
+const route = useRoute()
 const theme = useTheme()
+const vuetifyLocale = useLocale()
+const { t, locale } = useI18n()
 const { settings } = useSettings()
 
 // The saved theme is the source of truth; Vuetify's theme follows it.
 watch(() => settings.theme, (name) => {
   theme.global.name.value = name
+}, { immediate: true })
+
+// Same for the language: app text, Vuetify's own text, numbers and the page's lang attribute
+watch(() => settings.locale, (code) => {
+  locale.value = code
+  vuetifyLocale.current.value = code
+  numberLocale.value = code
+  document.documentElement.lang = code
+  document.documentElement.dir = isRtl(code) ? 'rtl' : 'ltr'
+}, { immediate: true })
+
+// Browser tab shows the current page, e.g. "Globe · CosmicBit"
+watch([() => route.meta.titleKey, locale], ([titleKey]) => {
+  document.title = titleKey ? `${t(titleKey)} · ${APP_NAME}` : APP_NAME
 }, { immediate: true })
 </script>
 

@@ -1,19 +1,19 @@
 <template>
   <v-container class="detail">
-    <v-btn to="/satellites" variant="text" prepend-icon="mdi-arrow-left" class="mb-2 px-1">
-      Satellite catalog
+    <v-btn to="/satellites" variant="text" :prepend-icon="isRtl ? 'mdi-arrow-right' : 'mdi-arrow-left'" class="mb-2 px-1">
+      {{ t('detail.back') }}
     </v-btn>
 
-    <EmptyState v-if="isLoading" loading text="Loading satellite…" />
+    <EmptyState v-if="isLoading" loading :text="t('detail.loading')" />
 
-    <v-alert v-else-if="errorMessage" type="error" variant="tonal">{{ errorMessage }}</v-alert>
+    <v-alert v-else-if="errorKey" type="error" variant="tonal">{{ t(errorKey) }}</v-alert>
 
-    <EmptyState v-else-if="!sat" :text="`No satellite with NORAD ID ${route.params.id} is in the loaded data.`">
-      <v-btn to="/satellites" variant="tonal">Browse the catalog</v-btn>
+    <EmptyState v-else-if="!sat" :text="t('detail.notFound', { id: route.params.id })">
+      <v-btn to="/satellites" variant="tonal">{{ t('detail.browse') }}</v-btn>
     </EmptyState>
 
     <template v-else>
-      <DetailHeader :satellite="sat" @copy-link="copy(pageUrl, 'Link')" />
+      <DetailHeader :satellite="sat" @copy-link="copy(pageUrl, t('detail.link'))" />
 
       <v-row dense>
         <v-col cols="12" lg="7">
@@ -31,7 +31,7 @@
         </v-col>
 
         <v-col cols="12" lg="5">
-          <RawTlePanel :satellite="sat" @copy="copy($event, 'TLE')" />
+          <RawTlePanel :satellite="sat" @copy="copy($event, t('detail.tle'))" />
         </v-col>
       </v-row>
     </template>
@@ -43,6 +43,8 @@
 <script setup>
 import { computed, reactive, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useLocale } from 'vuetify'
 import EmptyState from '@/components/common/EmptyState.vue'
 import DetailHeader from '@/components/satellite-detail/DetailHeader.vue'
 import LivePositionPanel from '@/components/satellite-detail/LivePositionPanel.vue'
@@ -54,7 +56,10 @@ import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 const CesiumGlobe = defineAsyncComponent(() => import('@/components/globe/CesiumGlobe.vue'))
 
 const route = useRoute()
-const { satellites, isLoading, errorMessage } = useSatelliteCatalog()
+const { t } = useI18n()
+// "Back" points the other way in right-to-left languages
+const { isRtl } = useLocale()
+const { satellites, isLoading, errorKey } = useSatelliteCatalog()
 const snackbar = reactive({ show: false, text: '' })
 
 const sat = computed(() => satellites.value.find(item => item.id === String(route.params.id)) ?? null)
@@ -63,10 +68,10 @@ const pageUrl = computed(() => window.location.href)
 async function copy(text, what) {
   try {
     await navigator.clipboard.writeText(text)
-    snackbar.text = `${what} copied to clipboard`
+    snackbar.text = t('detail.copied', { what })
   } catch (error) {
     console.warn('Clipboard is not available', error)
-    snackbar.text = `Could not copy the ${what.toLowerCase()}. Select it and copy manually.`
+    snackbar.text = t('detail.copyFailed', { what })
   }
   snackbar.show = true
 }

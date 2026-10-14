@@ -3,7 +3,7 @@
     <div class="table">
       <!-- Sortable header -->
       <div class="grid head" role="row">
-        <div class="cell">Orbit</div>
+        <div class="cell">{{ t('catalog.columns.orbit') }}</div>
         <button
           v-for="col in COLUMNS"
           :key="col.key"
@@ -12,7 +12,7 @@
           :class="{ active: sortKey === col.key, numeric: col.numeric }"
           @click="setSort(col.key)"
         >
-          {{ col.label }}
+          {{ t(`catalog.columns.${col.key}`) }}
           <v-icon v-if="sortKey === col.key" :icon="sortDesc ? 'mdi-arrow-down' : 'mdi-arrow-up'" size="14" />
         </button>
         <div class="cell" />
@@ -24,7 +24,7 @@
         </div>
         <div class="cell">
           <router-link :to="`/satellites/${item.sat.id}`" class="row-name">{{ item.sat.name }}</router-link>
-          <div class="row-meta">NORAD {{ item.sat.id }}</div>
+          <div class="row-meta">{{ t('common.norad', { id: item.sat.id }) }}</div>
         </div>
         <div class="cell">{{ item.details.designator || DASH }}</div>
         <div class="cell numeric">{{ distance(item.values.perigee) }}</div>
@@ -42,10 +42,10 @@
             icon
             variant="text"
             size="small"
-            :aria-label="`Overview of ${item.sat.name}`"
+            :aria-label="t('catalog.overviewOf', { name: item.sat.name })"
           >
             <v-icon icon="mdi-information-outline" />
-            <v-tooltip activator="parent" location="top">Overview</v-tooltip>
+            <v-tooltip activator="parent" location="top">{{ t('common.overview') }}</v-tooltip>
           </v-btn>
           <v-btn
             :to="{ path: '/globe', query: { sat: item.sat.id } }"
@@ -53,10 +53,10 @@
             variant="tonal"
             color="primary"
             size="small"
-            :aria-label="`Open ${item.sat.name} on the globe`"
+            :aria-label="t('catalog.openOnGlobeOf', { name: item.sat.name })"
           >
             <v-icon icon="mdi-earth" />
-            <v-tooltip activator="parent" location="top">Open on globe</v-tooltip>
+            <v-tooltip activator="parent" location="top">{{ t('catalog.openOnGlobe') }}</v-tooltip>
           </v-btn>
         </div>
       </div>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
 import { useSettings } from '@/composables/useSettings'
 import { DASH, formatAge, formatDistanceKm, formatFixed } from '@/utils/format'
@@ -72,16 +73,17 @@ import { DASH, formatAge, formatDistanceKm, formatFixed } from '@/utils/format'
 const STALE_TLE_DAYS = 30
 
 // The "Satellite" column sorts by name; every other column sorts by `row.values[key]`.
+// Headings are translated under `catalog.columns.<key>`.
 const COLUMNS = [
-  { key: 'name', label: 'Satellite' },
-  { key: 'launch', label: 'Launched' },
-  { key: 'perigee', label: 'Perigee', numeric: true },
-  { key: 'apogee', label: 'Apogee', numeric: true },
-  { key: 'period', label: 'Period', numeric: true },
-  { key: 'inclination', label: 'Incl.', numeric: true },
-  { key: 'eccentricity', label: 'Ecc.', numeric: true },
-  { key: 'revsPerDay', label: 'Rev/day', numeric: true },
-  { key: 'age', label: 'TLE age', numeric: true }
+  { key: 'name' },
+  { key: 'launch' },
+  { key: 'perigee', numeric: true },
+  { key: 'apogee', numeric: true },
+  { key: 'period', numeric: true },
+  { key: 'inclination', numeric: true },
+  { key: 'eccentricity', numeric: true },
+  { key: 'revsPerDay', numeric: true },
+  { key: 'age', numeric: true }
 ]
 
 defineProps({
@@ -92,6 +94,7 @@ defineProps({
 const sortKey = defineModel('sortKey', { type: String, default: 'name' })
 const sortDesc = defineModel('sortDesc', { type: Boolean, default: false })
 
+const { t } = useI18n()
 const { settings } = useSettings()
 
 // Clicking the sorted column flips the direction; another column sorts ascending

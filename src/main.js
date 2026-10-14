@@ -4,13 +4,24 @@ import App from './App.vue'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 import { createVuetify } from 'vuetify'
+// Vuetify has no Kurmanji messages, so its own component text falls back to English there
+import { en, de, es, fr, ar } from 'vuetify/locale'
 import { router } from './router'
+import { i18n } from './i18n'
 
 // Components and directives are auto-imported by vite-plugin-vuetify.
 const vuetify = createVuetify({
   icons: {
     defaultSet: 'mdi'
+  },
+  // Built-in component text (pagination, "No data available", ...); App.vue switches it
+  locale: {
+    locale: 'en',
+    fallback: 'en',
+    messages: { en, de, es, fr, ar },
+    // Mirrors the layout (drawer side, paddings, icons) for right-to-left languages
+    rtl: { ar: true }
   }
 })
 
-createApp(App).use(router).use(vuetify).mount('#app')
+createApp(App).use(router).use(i18n).use(vuetify).mount('#app')

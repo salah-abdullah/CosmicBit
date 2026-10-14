@@ -100,16 +100,6 @@ const SOURCE_ISS = { key: 'iss', loaders: [textLoader('ariss', 'https://live.ari
 
 export const DATA_SOURCES = ['celestrak', 'satnogs']
 
-// Friendly provider names for the UI, keyed by source key.
-export const SOURCE_LABELS = {
-  active: 'CelesTrak',
-  stations: 'CelesTrak (stations only)',
-  satnogs: 'SatNOGS',
-  popular: 'Community TLE API',
-  amsat: 'AMSAT',
-  iss: 'ARISS (ISS only)'
-}
-
 // The preferred provider goes first; everything after it is a fallback, tried in order.
 export function buildSources(provider) {
   const rest = [SOURCE_POPULAR, SOURCE_AMSAT, SOURCE_ISS]

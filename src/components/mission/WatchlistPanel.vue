@@ -1,12 +1,12 @@
 <template>
-  <PanelCard title="Watchlist" :subtitle="`${watched.length} of ${MAX_WATCHED} satellites under watch`">
+  <PanelCard :title="t('mission.watchlist')" :subtitle="t('mission.watchCount', { count: watched.length, max: MAX_WATCHED })">
     <v-autocomplete
       v-model="addValue"
       :items="satellites"
       item-title="name"
       item-value="id"
       :disabled="isLoading || isFull"
-      :placeholder="isFull ? 'Watchlist is full' : 'Add a satellite…'"
+      :placeholder="isFull ? t('mission.full') : t('mission.add')"
       prepend-inner-icon="mdi-plus"
       variant="solo-filled"
       density="compact"
@@ -20,9 +20,7 @@
 
     <v-skeleton-loader v-if="isLoading" type="list-item-two-line@4" />
     <template v-else>
-      <p v-if="!watched.length" class="empty">
-        Nothing is being watched. Add a satellite above or pick a preset.
-      </p>
+      <p v-if="!watched.length" class="empty">{{ t('mission.empty') }}</p>
       <ul v-else class="watch-list">
         <li v-for="item in rows" :key="item.sat.id">
           <div
@@ -42,7 +40,7 @@
               icon="mdi-close"
               size="x-small"
               variant="text"
-              :aria-label="`Remove ${item.sat.name} from watchlist`"
+              :aria-label="t('mission.remove', { name: item.sat.name })"
               @click.stop="removeSatellite(item.sat.id)"
             />
           </div>
@@ -50,7 +48,7 @@
       </ul>
 
       <div v-if="presets.length" class="presets">
-        <span class="presets-label">Quick add</span>
+        <span class="presets-label">{{ t('mission.quickAdd') }}</span>
         <v-chip
           v-for="preset in presets"
           :key="preset.id"
@@ -69,12 +67,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import PanelCard from '@/components/common/PanelCard.vue'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
 import { orbitClassOf } from '@/services/stats'
 import { useSettings } from '@/composables/useSettings'
 import { useWatchlist } from '@/composables/useWatchlist'
-import { formatDistanceKm } from '@/utils/format'
+import { formatDistanceKm, formatFixed } from '@/utils/format'
 
 // Famous spacecraft offered as one-click additions
 const PRESETS = [
@@ -96,6 +95,7 @@ const props = defineProps({
 
 const selectedId = defineModel('selectedId', { type: String, default: null })
 
+const { t } = useI18n()
 const { settings } = useSettings()
 const { ids, isFull, isWatched, add, remove, MAX_WATCHED } = useWatchlist()
 
@@ -108,8 +108,8 @@ const rows = computed(() =>
       sat,
       orbit: orbitClassOf(sat.tleLine2),
       summary: position
-        ? `${position.lat.toFixed(1)}°, ${position.lon.toFixed(1)}° · ${formatDistanceKm(position.altKm, settings.distanceUnit)}`
-        : 'Position unavailable'
+        ? `${formatFixed(position.lat, 1, '°')}, ${formatFixed(position.lon, 1, '°')} · ${formatDistanceKm(position.altKm, settings.distanceUnit)}`
+        : t('mission.positionUnavailable')
     }
   })
 )

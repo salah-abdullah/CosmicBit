@@ -1,6 +1,6 @@
 <template>
   <div class="donut-wrap">
-    <svg viewBox="0 0 120 120" class="donut" role="img" aria-label="Satellites by orbit class">
+    <svg viewBox="0 0 120 120" class="donut" role="img" :aria-label="t('home.orbitClassesAria')">
       <circle cx="60" cy="60" :r="RADIUS" class="donut-track" />
       <circle
         v-for="slice in slices"
@@ -13,8 +13,8 @@
         :stroke-dasharray="`${slice.length} ${CIRCUMFERENCE - slice.length}`"
         :stroke-dashoffset="-slice.offset"
       />
-      <text x="60" y="58" text-anchor="middle" class="donut-total">{{ total.toLocaleString() }}</text>
-      <text x="60" y="72" text-anchor="middle" class="donut-caption">satellites</text>
+      <text x="60" y="58" text-anchor="middle" class="donut-total">{{ formatCount(total) }}</text>
+      <text x="60" y="72" text-anchor="middle" class="donut-caption">{{ t('common.satellites') }}</text>
     </svg>
 
     <ul class="donut-legend">
@@ -22,11 +22,11 @@
         <span class="swatch" :style="{ backgroundColor: slice.color }" />
         <span class="legend-name">
           <strong>{{ slice.key }}</strong>
-          <small>{{ slice.label }}</small>
+          <small>{{ t(`orbit.${slice.key}.short`) }}</small>
         </span>
         <span class="legend-value">
-          {{ slice.value.toLocaleString() }}
-          <small>{{ slice.percent }}%</small>
+          {{ formatCount(slice.value) }}
+          <small>{{ formatFixed(slice.percent, 1, ' %') }}</small>
         </span>
       </li>
     </ul>
@@ -35,12 +35,16 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ORBIT_CLASSES } from '@/services/stats'
+import { formatCount, formatFixed } from '@/utils/format'
 
 const props = defineProps({
   // { LEO: n, MEO: n, GEO: n, HEO: n }
   counts: { type: Object, required: true }
 })
+
+const { t } = useI18n()
 
 const RADIUS = 46
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -51,15 +55,14 @@ const total = computed(() =>
 
 const slices = computed(() => {
   let offset = 0
-  return ORBIT_CLASSES.map(({ key, label, color }) => {
+  return ORBIT_CLASSES.map(({ key, color }) => {
     const value = props.counts[key] ?? 0
     const fraction = total.value ? value / total.value : 0
     const slice = {
       key,
-      label,
       color,
       value,
-      percent: (fraction * 100).toFixed(1),
+      percent: fraction * 100,
       length: fraction * CIRCUMFERENCE,
       offset
     }

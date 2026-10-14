@@ -4,7 +4,7 @@
       <OrbitBadge :orbit="orbitClass" size="small" />
       <div class="tip-title">
         <div class="tip-name">{{ satellite.name }}</div>
-        <div class="tip-sub">NORAD {{ satellite.id }}<template v-if="details.designator"> · {{ details.designator }}</template></div>
+        <div class="tip-sub">{{ t('common.norad', { id: satellite.id }) }}<template v-if="details.designator"> · {{ details.designator }}</template></div>
       </div>
     </div>
 
@@ -15,18 +15,19 @@
       </div>
     </dl>
 
-    <div class="tip-hint">{{ isSelected ? 'Selected' : 'Click to select' }}</div>
+    <div class="tip-hint">{{ isSelected ? t('globe.selected') : t('globe.clickToSelect') }}</div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import * as satelliteJs from 'satellite.js'
+import { useI18n } from 'vue-i18n'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
 import { classifyOrbit, orbitElements, tleDetails } from '@/services/stats'
 import { sampleAt } from '@/composables/useLiveSatellite'
 import { useSettings } from '@/composables/useSettings'
-import { DASH, formatAge, formatDistanceKm, formatSpeed } from '@/utils/format'
+import { DASH, formatAge, formatCount, formatDistanceKm, formatFixed, formatSpeed } from '@/utils/format'
 
 const props = defineProps({
   satellite: { type: Object, required: true }, // { id, name, tleLine1, tleLine2 }
@@ -43,6 +44,7 @@ const TOOLTIP_WIDTH_PX = 260
 const TOOLTIP_HEIGHT_PX = 230
 const UPDATE_INTERVAL_MS = 1000
 
+const { t } = useI18n()
 const { settings } = useSettings()
 
 // Recompute the live values every second while the tooltip is open
@@ -61,18 +63,15 @@ const rows = computed(() => {
   const position = live.value
   const e = elements.value
   return [
-    { label: 'Altitude', value: formatDistanceKm(position?.altKm, settings.distanceUnit) },
+    { label: t('fields.altitude'), value: formatDistanceKm(position?.altKm, settings.distanceUnit) },
+    { label: t('fields.speed'), value: position ? formatSpeed(position.speedKmS) : DASH },
+    { label: t('fields.period'), value: formatFixed(e?.periodMin, 1, ' min') },
+    { label: t('fields.inclination'), value: formatFixed(e?.inclination, 1, '°') },
     {
-      label: 'Speed',
-      value: position ? formatSpeed(position.speedKmS) : DASH
+      label: t('fields.perigeeApogee'),
+      value: e ? `${formatCount(Math.round(e.perigeeKm))} / ${formatCount(Math.round(e.apogeeKm))} km` : DASH
     },
-    { label: 'Period', value: e ? `${e.periodMin.toFixed(1)} min` : DASH },
-    { label: 'Inclination', value: e ? `${e.inclination.toFixed(1)}°` : DASH },
-    {
-      label: 'Perigee / apogee',
-      value: e ? `${Math.round(e.perigeeKm).toLocaleString()} / ${Math.round(e.apogeeKm).toLocaleString()} km` : DASH
-    },
-    { label: 'TLE age', value: formatAge(details.value.ageDays) }
+    { label: t('fields.tleAge'), value: formatAge(details.value.ageDays) }
   ]
 })
 

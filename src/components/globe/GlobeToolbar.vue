@@ -1,11 +1,11 @@
 <template>
   <div class="toolbar">
-    <v-tooltip text="Reset view" location="left">
+    <v-tooltip :text="t('globe.resetView')" location="left">
       <template #activator="{ props: tip }">
         <v-btn v-bind="tip" icon="mdi-earth" variant="text" @click="emit('reset-view')" />
       </template>
     </v-tooltip>
-    <v-tooltip text="Focus satellite" location="left">
+    <v-tooltip :text="t('globe.focus')" location="left">
       <template #activator="{ props: tip }">
         <v-btn
           v-bind="tip"
@@ -16,7 +16,7 @@
         />
       </template>
     </v-tooltip>
-    <v-tooltip text="Toggle orbit line" location="left">
+    <v-tooltip :text="t('globe.toggleOrbit')" location="left">
       <template #activator="{ props: tip }">
         <v-btn
           v-bind="tip"
@@ -27,7 +27,7 @@
         />
       </template>
     </v-tooltip>
-    <v-tooltip text="Toggle satellite name" location="left">
+    <v-tooltip :text="t('globe.toggleLabel')" location="left">
       <template #activator="{ props: tip }">
         <v-btn
           v-bind="tip"
@@ -38,7 +38,7 @@
         />
       </template>
     </v-tooltip>
-    <v-tooltip text="Settings" location="left">
+    <v-tooltip :text="t('nav.settings')" location="left">
       <template #activator="{ props: tip }">
         <v-btn v-bind="tip" icon="mdi-cog-outline" variant="text" to="/settings" />
       </template>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
 
 defineProps({
@@ -56,6 +57,7 @@ defineProps({
 
 const emit = defineEmits(['reset-view', 'focus-satellite'])
 
+const { t } = useI18n()
 const { settings } = useSettings()
 </script>
 

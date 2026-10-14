@@ -2,10 +2,10 @@
   <div class="cesium-wrap">
     <div ref="container" class="cesium-container"></div>
 
-    <ul v-if="showLegend" class="orbit-legend" aria-label="Orbit legend">
-      <li><span class="legend-line dashed" style="--c: #b0bec5" /> Previous orbit</li>
-      <li><span class="legend-line" :style="{ '--c': currentOrbitCss }" /> Current orbit</li>
-      <li><span class="legend-line dashed" style="--c: #69f0ae" /> Next orbit</li>
+    <ul v-if="showLegend" class="orbit-legend" :aria-label="t('passes.legend')">
+      <li><span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}</li>
+      <li><span class="legend-line" :style="{ '--c': currentOrbitCss }" /> {{ t('passes.current') }}</li>
+      <li><span class="legend-line dashed" style="--c: #69f0ae" /> {{ t('passes.next') }}</li>
     </ul>
   </div>
 </template>
@@ -14,6 +14,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import * as Cesium from 'cesium'
 import * as satellite from 'satellite.js'
+import { useI18n } from 'vue-i18n'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useSettings } from '@/composables/useSettings'
 import { orbitPeriodMinutes } from '@/services/stats'
@@ -65,6 +66,7 @@ let satelliteEntity = null
 let cachedTime = null
 let cachedPosition = null
 
+const { t } = useI18n()
 const { settings } = useSettings()
 
 // Esri public tile services: no API key required (attribution is mandatory)
