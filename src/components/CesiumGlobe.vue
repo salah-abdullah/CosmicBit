@@ -246,6 +246,25 @@ function drawEverything(satelliteObj) {
   viewer.value.scene.requestRender()
 }
 
+function resetView() {
+  if (!viewer.value) return
+  viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
+  viewer.value.camera.setView({
+    destination: Cesium.Cartesian3.fromDegrees(0, 20, EARTH_VIEW_HEIGHT_M)
+  })
+}
+
+// Moves the camera onto the satellite without changing the zoom direction.
+function focusSatellite() {
+  if (!viewer.value || !satelliteEntity) return
+  viewer.value.flyTo(satelliteEntity, {
+    duration: 1.2,
+    offset: new Cesium.HeadingPitchRange(0, -Math.PI / 2, 6000000)
+  })
+}
+
+defineExpose({ resetView, focusSatellite })
+
 onMounted(() => {
   viewer.value = new Cesium.Viewer(container.value, {
     shouldAnimate: true,
@@ -275,10 +294,7 @@ onMounted(() => {
   applyScene()
 
   // Frame the whole Earth once; the camera is not moved when the satellite changes
-  viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
-  viewer.value.camera.setView({
-    destination: Cesium.Cartesian3.fromDegrees(0, 20, EARTH_VIEW_HEIGHT_M)
-  })
+  resetView()
   viewer.value.resize()
 
   applySceneMode()
