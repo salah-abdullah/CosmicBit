@@ -68,8 +68,8 @@
             <div class="cell" />
           </div>
 
-          <v-infinite-scroll :key="listKey" :height="listHeight" :items="visibleRows" side="end" @load="loadMore">
-            <template v-for="item in visibleRows" :key="item.sat.id">
+          <div class="rows">
+            <template v-for="item in pageRows" :key="item.sat.id">
               <div class="grid row" role="row">
                 <div class="cell">
                   <span class="badge" :style="badgeStyle(item.orbit)">{{ item.orbit ?? '?' }}</span>
@@ -115,10 +115,33 @@
                 </div>
               </div>
             </template>
-            <template #empty>
-              <div class="end-note">{{ filtered.length.toLocaleString() }} satellites shown</div>
-            </template>
-          </v-infinite-scroll>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div v-if="!isLoading && filtered.length > 0" class="pager">
+        <div class="pager-info">
+          {{ rangeStart.toLocaleString() }}–{{ rangeEnd.toLocaleString() }} of {{ filtered.length.toLocaleString() }}
+        </div>
+        <v-pagination
+          v-model="page"
+          :length="pageCount"
+          :total-visible="mdAndUp ? 7 : 3"
+          density="comfortable"
+          rounded="lg"
+          active-color="primary"
+        />
+        <div class="pager-size">
+          <span class="pager-label">Rows per page</span>
+          <v-select
+            v-model="pageSize"
+            :items="PAGE_SIZES"
+            density="compact"
+            variant="outlined"
+            hide-details
+            class="size-select"
+          />
         </div>
       </div>
     </v-card>
@@ -128,12 +151,14 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import { useSettings } from '@/composables/useSettings'
 import { loadSatellites } from '@/services/tle'
 import { ORBIT_CLASSES, orbitElements, classifyOrbit, tleDetails } from '@/services/stats'
 import { formatDistance } from '@/utils/format'
 
-const PAGE_SIZE = 50 // rows rendered per batch; more load as the user scrolls
+const PAGE_SIZES = [25, 50, 100]
+const DEFAULT_PAGE_SIZE = 50
 const METERS_PER_KM = 1000
 const MINUTES_PER_DAY = 1440
 const STALE_TLE_DAYS = 30
@@ -152,6 +177,7 @@ const COLUMNS = [
 ]
 
 const route = useRoute()
+const { mdAndUp } = useDisplay()
 const { settings } = useSettings()
 
 const search = ref(String(route.query.q ?? ''))
@@ -163,7 +189,6 @@ const errorMessage = ref('')
 // shallowRef: the catalog has thousands of entries that never mutate
 const rows = shallowRef([])
 
-const listHeight = 'max(360px, calc(100vh - 440px))'
 
 const counts = computed(() => {
   const result = {}
@@ -227,28 +252,26 @@ const filtered = computed(() => {
   if (!sortDesc.value) return sorted
   // Reverse only the rows that have a value so empty ones stay at the bottom
   const withValue = sorted.filter(row => sortKey.value === 'name' || row.values[sortKey.value] !== null)
-  const without = sorted.filter(row => !withValue.includes(row))
+  const hasValue = new Set(withValue)
+  const without = sorted.filter(row => !hasValue.has(row))
   return [...withValue.reverse(), ...without]
 })
 
-// Render the list in batches; changing search, filter or sort starts again from the top.
-const visibleCount = ref(PAGE_SIZE)
-const listKey = ref(0)
-const visibleRows = computed(() => filtered.value.slice(0, visibleCount.value))
-
-watch([search, orbitFilter, sortKey, sortDesc], () => {
-  visibleCount.value = PAGE_SIZE
-  listKey.value++
+// Pagination: only the current page's rows are rendered.
+const page = ref(1)
+const pageSize = ref(DEFAULT_PAGE_SIZE)
+const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const pageRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
 })
+const rangeStart = computed(() => (filtered.value.length ? (page.value - 1) * pageSize.value + 1 : 0))
+const rangeEnd = computed(() => Math.min(page.value * pageSize.value, filtered.value.length))
 
-function loadMore({ done }) {
-  if (visibleCount.value >= filtered.value.length) {
-    done('empty')
-    return
-  }
-  visibleCount.value += PAGE_SIZE
-  done('ok')
-}
+// A new search, filter, sort or page size starts again at page 1
+watch([search, orbitFilter, sortKey, sortDesc, pageSize], () => {
+  page.value = 1
+})
 
 function distance(km) {
   return km === null ? '—' : formatDistance(km * METERS_PER_KM, settings.distanceUnit)
@@ -415,11 +438,31 @@ onMounted(async () => {
   gap: 4px;
 }
 
-.end-note {
-  padding: 16px;
-  text-align: center;
-  font-size: 0.8rem;
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.pager-info,
+.pager-label {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.pager-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-select {
+  width: 90px;
 }
 
 .stale {
