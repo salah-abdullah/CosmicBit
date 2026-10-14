@@ -4,12 +4,25 @@ const STORAGE_KEY = 'cosmicbit-settings'
 
 export const defaultSettings = {
   theme: 'light',
-  baseMap: 'Street',
+  baseMap: 'Satellite',
   showAtmosphere: true,
   showGrid: false,
   distanceUnit: 'km',
   coordinateFormat: 'Decimal',
-  showOrbits: true
+  showOrbits: true,
+  sceneMode: '3D',
+  enableLighting: false,
+  showStars: true,
+  showSunMoon: true,
+  imageryBrightness: 1,
+  orbitColor: 'Yellow',
+  orbitWidth: 4,
+  orbitMinutes: 100,
+  pointSize: 14,
+  showLabel: true,
+  timeSpeed: 1,
+  renderQuality: 'High',
+  showFps: false
 }
 
 function loadSettings() {

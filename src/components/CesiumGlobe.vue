@@ -16,30 +16,40 @@ const props = defineProps({
 const emit = defineEmits(['position-update'])
 
 const POSITION_EMIT_INTERVAL_MS = 1000
+const EARTH_VIEW_HEIGHT_M = 20000000
 
 const container = ref(null)
 // shallowRef: Cesium objects must not be wrapped in Vue reactive proxies
 const viewer = shallowRef(null)
 let lastEmitAt = 0
 let orbitEntity = null
+let satelliteEntity = null
+let cachedTime = null
+let cachedPosition = null
 
 const { settings } = useSettings()
 
+// Esri public tile services: no API key required (attribution is mandatory)
 const BASE_MAPS = {
+  Satellite: {
+    url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    maximumLevel: 19,
+    credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+  },
   Street: {
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    subdomains: ['a', 'b', 'c'],
-    credit: '© OpenStreetMap contributors'
+    url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    maximumLevel: 19,
+    credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
   },
   Dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-    subdomains: ['a', 'b', 'c', 'd'],
-    credit: '© OpenStreetMap contributors © CARTO'
+    url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    maximumLevel: 16,
+    credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
   },
   Light: {
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-    subdomains: ['a', 'b', 'c', 'd'],
-    credit: '© OpenStreetMap contributors © CARTO'
+    url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    maximumLevel: 16,
+    credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
   }
 }
 
@@ -48,13 +58,66 @@ function applyImagery() {
   if (!viewer.value) return
   const layers = viewer.value.imageryLayers
   layers.removeAll()
-  layers.addImageryProvider(
-    new Cesium.UrlTemplateImageryProvider(BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Street)
+  const baseLayer = layers.addImageryProvider(
+    new Cesium.UrlTemplateImageryProvider(BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Satellite)
   )
+  baseLayer.brightness = settings.imageryBrightness
   if (settings.showGrid) {
     layers.addImageryProvider(new Cesium.GridImageryProvider())
   }
   viewer.value.scene.requestRender()
+}
+
+const ORBIT_COLORS = {
+  Yellow: Cesium.Color.YELLOW,
+  Cyan: Cesium.Color.CYAN,
+  Green: Cesium.Color.LIME,
+  Magenta: Cesium.Color.MAGENTA,
+  White: Cesium.Color.WHITE
+}
+
+const QUALITY_SCALES = { Low: 0.5, Medium: 0.75, High: 1 }
+
+const SCENE_MORPHS = {
+  '3D': (scene) => scene.morphTo3D(0),
+  '2D': (scene) => scene.morphTo2D(0),
+  Columbus: (scene) => scene.morphToColumbusView(0)
+}
+
+function orbitColor() {
+  return ORBIT_COLORS[settings.orbitColor] ?? Cesium.Color.YELLOW
+}
+
+// Everything that depends on the viewer's scene or clock rather than on the satellite.
+function applyScene() {
+  if (!viewer.value) return
+  const { scene, clock } = viewer.value
+  scene.globe.enableLighting = settings.enableLighting
+  scene.skyBox.show = settings.showStars
+  scene.sun.show = settings.showSunMoon
+  scene.moon.show = settings.showSunMoon
+  scene.debugShowFramesPerSecond = settings.showFps
+  viewer.value.resolutionScale = QUALITY_SCALES[settings.renderQuality] ?? 1
+  clock.multiplier = settings.timeSpeed
+  scene.requestRender()
+}
+
+function applySceneMode() {
+  if (!viewer.value) return
+  SCENE_MORPHS[settings.sceneMode]?.(viewer.value.scene)
+}
+
+function applySatelliteStyle() {
+  if (orbitEntity) {
+    orbitEntity.show = settings.showOrbits
+    orbitEntity.polyline.width = settings.orbitWidth
+    orbitEntity.polyline.material = orbitColor().withAlpha(0.9)
+  }
+  if (satelliteEntity) {
+    satelliteEntity.point.pixelSize = settings.pointSize
+    satelliteEntity.label.show = settings.showLabel
+  }
+  viewer.value?.scene.requestRender()
 }
 
 function applyAtmosphere() {
@@ -71,17 +134,20 @@ function drawEverything(satelliteObj) {
 
   viewer.value.entities.removeAll()
   orbitEntity = null
+  satelliteEntity = null
+  cachedTime = null
+  cachedPosition = null
 
   const satrec = satellite.twoline2satrec(
     satelliteObj.tleLine1,
     satelliteObj.tleLine2
   )
 
-  // calculat the orbit positions for the next 100 minutes
+  // calculate the orbit positions for the configured number of minutes
   const startTime = new Date()
   const orbitPositions = []
 
-  for (let i = 0; i <= 100; i += 0.5) {
+  for (let i = 0; i <= settings.orbitMinutes; i += 0.5) {
     const futureTime = new Date(startTime.getTime() + i * 60 * 1000)
     const positionAndVelocity = satellite.propagate(satrec, futureTime)
 
@@ -108,8 +174,8 @@ function drawEverything(satelliteObj) {
       show: settings.showOrbits,
       polyline: {
         positions: orbitPositions,
-        width: 4,
-        material: Cesium.Color.YELLOW.withAlpha(0.9),
+        width: settings.orbitWidth,
+        material: orbitColor().withAlpha(0.9),
         depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
           color: Cesium.Color.ORANGE.withAlpha(0.5)
         }),
@@ -118,9 +184,11 @@ function drawEverything(satelliteObj) {
     })
   }
 
-  const satelliteEntity = viewer.value.entities.add({
+  satelliteEntity = viewer.value.entities.add({
     name: satelliteObj.name,
     position: new Cesium.CallbackProperty((time) => {
+      // point and label both ask for the position each frame; compute it once
+      if (cachedTime && Cesium.JulianDate.equals(cachedTime, time)) return cachedPosition
       const jsDate = Cesium.JulianDate.toDate(time)
       const posVel = satellite.propagate(satrec, jsDate)
 
@@ -150,18 +218,21 @@ function drawEverything(satelliteObj) {
             })
           }
 
+          cachedTime = Cesium.JulianDate.clone(time, cachedTime)
+          cachedPosition = cartesian
           return cartesian
         }
       }
       return undefined
     }, false),
     point: {
-      pixelSize: 14,
+      pixelSize: settings.pointSize,
       color: Cesium.Color.YELLOW,
       outlineColor: Cesium.Color.RED,
       outlineWidth: 2
     },
     label: {
+      show: settings.showLabel,
       text: satelliteObj.name,
       font: '14pt sans-serif',
       fillColor: Cesium.Color.WHITE,
@@ -171,29 +242,6 @@ function drawEverything(satelliteObj) {
       pixelOffset: new Cesium.Cartesian2(0, -20)
     }
   })
-
-  if (orbitPositions.length > 0) {
-    const boundingSphere = Cesium.BoundingSphere.fromPoints(orbitPositions)
-    viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
-    viewer.value.camera.flyToBoundingSphere(boundingSphere, {
-      duration: 1.5,
-      offset: new Cesium.HeadingPitchRange(0, -Math.PI / 4, boundingSphere.radius * 2)
-    })
-  } else {
-    const satellitePosition = satelliteEntity.position.getValue(new Cesium.JulianDate())
-    if (satellitePosition) {
-      viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
-      viewer.value.camera.flyTo({
-        destination: satellitePosition,
-        orientation: {
-          heading: Cesium.Math.toRadians(0),
-          pitch: Cesium.Math.toRadians(-45),
-          roll: 0
-        },
-        duration: 1.5
-      })
-    }
-  }
 
   viewer.value.scene.requestRender()
 }
@@ -208,38 +256,52 @@ onMounted(() => {
     selectionIndicator: false,
     baseLayerPicker: false,
     geocoder: false,
-    terrainProvider: new Cesium.EllipsoidTerrainProvider()
+    terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+    // Without this the viewer first requests Cesium ion's default imagery, which needs an API token
+    baseLayer: false,
+    msaaSamples: 1
   })
 
   applyImagery()
   applyAtmosphere()
 
   viewer.value.scene.globe.show = true
-  viewer.value.scene.globe.enableLighting = true
+  viewer.value.scene.globe.maximumScreenSpaceError = 3
+  viewer.value.scene.fog.enabled = false
   viewer.value.scene.globe.baseColor = Cesium.Color.WHITE
   viewer.value.scene.backgroundColor = Cesium.Color.BLACK
 
   viewer.value.clock.shouldAnimate = true
-  viewer.value.clock.multiplier = 1
+  applyScene()
 
-  // Reset camera transform and force a render after viewer creation
+  // Frame the whole Earth once; the camera is not moved when the satellite changes
   viewer.value.camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
-  viewer.value.scene.requestRender()
-  if (viewer.value.resize) {
-    viewer.value.resize()
-  }
+  viewer.value.camera.setView({
+    destination: Cesium.Cartesian3.fromDegrees(0, 20, EARTH_VIEW_HEIGHT_M)
+  })
+  viewer.value.resize()
+
+  applySceneMode()
 
   if (props.selectedSatellite) {
     drawEverything(props.selectedSatellite)
   }
 })
 
-watch(() => settings.baseMap, applyImagery)
-watch(() => settings.showGrid, applyImagery)
+watch(() => [settings.baseMap, settings.showGrid, settings.imageryBrightness], applyImagery)
 watch(() => settings.showAtmosphere, applyAtmosphere)
-watch(() => settings.showOrbits, () => {
-  if (orbitEntity) orbitEntity.show = settings.showOrbits
-  viewer.value?.scene.requestRender()
+watch(() => [
+  settings.enableLighting, settings.showStars, settings.showSunMoon,
+  settings.showFps, settings.renderQuality, settings.timeSpeed
+], applyScene)
+watch(() => settings.sceneMode, applySceneMode)
+watch(() => [
+  settings.showOrbits, settings.orbitColor, settings.orbitWidth,
+  settings.pointSize, settings.showLabel
+], applySatelliteStyle)
+// the orbit length changes the geometry, so the satellite has to be redrawn
+watch(() => settings.orbitMinutes, () => {
+  if (props.selectedSatellite && viewer.value) drawEverything(props.selectedSatellite)
 })
 
 // update the globe whenever a new satellite is selected
