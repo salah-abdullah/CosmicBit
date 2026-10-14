@@ -1,0 +1,89 @@
+// Orbit statistics derived from TLE line 2 alone (no propagation needed).
+// Line 2 columns: inclination 9-16, eccentricity 27-33, mean motion 53-63 (revs/day).
+
+const MU_KM3_S2 = 398600.4418
+const EARTH_RADIUS_KM = 6378.137
+const MINUTES_PER_DAY = 1440
+const LEO_MAX_PERIOD_MIN = 128
+const GEO_PERIOD_MIN = 1436
+const GEO_PERIOD_TOLERANCE_MIN = 60
+const HEO_MIN_ECCENTRICITY = 0.25
+const TOP_CONSTELLATIONS = 6
+
+export const ORBIT_CLASSES = [
+  { key: 'LEO', label: 'Low Earth', hint: 'under ~2,000 km', color: '#4fc3f7' },
+  { key: 'MEO', label: 'Medium Earth', hint: 'navigation constellations', color: '#81c784' },
+  { key: 'GEO', label: 'Geostationary', hint: '~35,786 km', color: '#ffb74d' },
+  { key: 'HEO', label: 'Highly elliptical', hint: 'eccentricity > 0.25', color: '#ba68c8' }
+]
+
+export function orbitElements(tleLine2) {
+  const inclination = parseFloat(tleLine2.slice(8, 16))
+  const eccentricity = parseFloat(`0.${tleLine2.slice(26, 33).trim()}`)
+  const meanMotion = parseFloat(tleLine2.slice(52, 63))
+  if (![inclination, eccentricity, meanMotion].every(Number.isFinite) || meanMotion <= 0) {
+    return null
+  }
+
+  const periodMin = MINUTES_PER_DAY / meanMotion
+  const semiMajorAxisKm = Math.cbrt(MU_KM3_S2 * ((periodMin * 60) / (2 * Math.PI)) ** 2)
+  return {
+    inclination,
+    eccentricity,
+    periodMin,
+    perigeeKm: semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_KM,
+    apogeeKm: semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_KM
+  }
+}
+
+export function classifyOrbit({ eccentricity, periodMin }) {
+  if (eccentricity > HEO_MIN_ECCENTRICITY) return 'HEO'
+  if (Math.abs(periodMin - GEO_PERIOD_MIN) < GEO_PERIOD_TOLERANCE_MIN) return 'GEO'
+  return periodMin < LEO_MAX_PERIOD_MIN ? 'LEO' : 'MEO'
+}
+
+// "STARLINK-1234" -> "STARLINK", "COSMOS 2251" -> "COSMOS"
+function constellationOf(name) {
+  return name.split(/[\s\-(]/)[0].toUpperCase()
+}
+
+export function analyzeSatellites(satellites) {
+  const classCounts = Object.fromEntries(ORBIT_CLASSES.map(({ key }) => [key, 0]))
+  const constellations = new Map()
+  let altitudeSum = 0
+  let analyzed = 0
+  let highest = null
+  let fastest = null
+
+  for (const sat of satellites) {
+    const elements = orbitElements(sat.tleLine2)
+    if (!elements) continue
+
+    analyzed++
+    classCounts[classifyOrbit(elements)]++
+    altitudeSum += (elements.perigeeKm + elements.apogeeKm) / 2
+
+    if (!highest || elements.apogeeKm > highest.apogeeKm) {
+      highest = { name: sat.name, apogeeKm: elements.apogeeKm }
+    }
+    if (!fastest || elements.periodMin < fastest.periodMin) {
+      fastest = { name: sat.name, periodMin: elements.periodMin }
+    }
+
+    const group = constellationOf(sat.name)
+    constellations.set(group, (constellations.get(group) ?? 0) + 1)
+  }
+
+  return {
+    total: satellites.length,
+    analyzed,
+    classCounts,
+    averageAltitudeKm: analyzed ? altitudeSum / analyzed : 0,
+    highest,
+    fastest,
+    topConstellations: [...constellations.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, TOP_CONSTELLATIONS)
+      .map(([name, count]) => ({ name, count }))
+  }
+}

@@ -118,11 +118,15 @@
 
 <script setup>
 import { ref, shallowRef, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import CesiumGlobe from '@/components/CesiumGlobe.vue'
 import { loadSatellites } from '@/services/tle'
 import { useSettings } from '@/composables/useSettings'
 import { formatDistance, formatLatitude, formatLongitude } from '@/utils/format'
 
+const DEFAULT_SATELLITE_ID = '25544' // ISS
+
+const route = useRoute()
 const { settings } = useSettings()
 
 const globe = ref(null)
@@ -156,12 +160,14 @@ const telemetry = computed(() => [
 
 onMounted(async () => {
   try {
-    // A short list is enough here; the full catalog is on the Satellites page.
-    const { satellites: loaded } = await loadSatellites([
-      { url: 'https://celestrak.org/NORAD/elements/stations.txt', key: 'stations' }
-    ])
+    const { satellites: loaded } = await loadSatellites()
     satellites.value = loaded
-    selectedId.value = loaded[0]?.id ?? ''
+    // Prefer the satellite linked from another page (?sat=), then the ISS
+    const requestedId = String(route.query.sat ?? '')
+    const startId = [requestedId, DEFAULT_SATELLITE_ID].find(id =>
+      loaded.some(sat => sat.id === id)
+    )
+    selectedId.value = startId ?? loaded[0]?.id ?? ''
   } catch (error) {
     console.error(error)
     errorMessage.value = 'Unable to load satellite TLE data at this time. Please try again later.'

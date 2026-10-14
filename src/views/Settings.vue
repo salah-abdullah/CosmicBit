@@ -320,6 +320,31 @@
             </div>
           </v-card>
         </v-window-item>
+
+        <!-- Data -->
+        <v-window-item value="data">
+          <v-card variant="flat" border class="settings-card">
+            <h2 class="section-title">Satellite data</h2>
+
+            <div class="setting-row">
+              <div class="setting-text">
+                <div class="setting-title">Data source</div>
+                <div class="setting-desc">
+                  Where satellite orbits (TLEs) are loaded from. If the chosen source is down,
+                  the app falls back to the others. Reload the page after changing it.
+                </div>
+              </div>
+              <v-select
+                v-model="settings.dataSource"
+                :items="dataSourceOptions"
+                class="setting-control"
+                density="compact"
+                variant="outlined"
+                hide-details
+              />
+            </div>
+          </v-card>
+        </v-window-item>
       </v-window>
     </div>
   </v-container>
@@ -339,7 +364,13 @@ const sections = [
   { value: 'appearance', title: 'Appearance', icon: 'mdi-palette-outline' },
   { value: 'globe', title: 'Globe', icon: 'mdi-earth' },
   { value: 'satellite', title: 'Satellite & orbit', icon: 'mdi-satellite-variant' },
-  { value: 'performance', title: 'Performance', icon: 'mdi-speedometer' }
+  { value: 'performance', title: 'Performance', icon: 'mdi-speedometer' },
+  { value: 'data', title: 'Data', icon: 'mdi-database-outline' }
+]
+
+const dataSourceOptions = [
+  { title: 'CelesTrak (full catalog)', value: 'celestrak' },
+  { title: 'SatNOGS (open data)', value: 'satnogs' }
 ]
 
 const isDark = computed({

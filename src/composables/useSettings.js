@@ -22,7 +22,8 @@ export const defaultSettings = {
   showLabel: true,
   timeSpeed: 1,
   renderQuality: 'High',
-  showFps: false
+  showFps: false,
+  dataSource: 'celestrak'
 }
 
 function loadSettings() {

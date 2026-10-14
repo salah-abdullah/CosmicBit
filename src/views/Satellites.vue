@@ -73,10 +73,12 @@
 
 <script setup>
 import { ref, shallowRef, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import CesiumGlobe from '@/components/CesiumGlobe.vue'
 import { loadSatellites } from '@/services/tle'
 
-const search = ref('')
+const route = useRoute()
+const search = ref(String(route.query.q ?? ''))
 // shallowRef: the feed has thousands of entries that never mutate
 const satellites = shallowRef([])
 const selectedSatellite = ref(null)
@@ -93,7 +95,7 @@ onMounted(async () => {
     const result = await loadSatellites()
     satellites.value = result.satellites
     if (result.usedFallback) {
-      errorMessage.value = 'Active satellite data is temporarily unavailable. Showing station TLEs instead.'
+      errorMessage.value = 'The full satellite catalog is temporarily unavailable. Showing a smaller set of popular satellites instead.'
     }
   } catch (error) {
     console.error(error)
