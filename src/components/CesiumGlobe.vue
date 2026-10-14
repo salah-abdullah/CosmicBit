@@ -17,12 +17,19 @@ import * as satellite from 'satellite.js'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useSettings } from '@/composables/useSettings'
 import { orbitPeriodMinutes } from '@/services/stats'
+import { createCatalogLayer } from '@/components/globe/catalogLayer'
 
 const props = defineProps({
-  selectedSatellite: Object
+  selectedSatellite: Object,
+  // Optional live layer of many satellites: [{ id, name, tleLine1, tleLine2, color }]
+  catalog: { type: Array, default: () => [] },
+  // Ids of catalog satellites to draw; null draws all of them
+  visibleIds: { type: Set, default: null }
 })
 
-const emit = defineEmits(['position-update'])
+// 'select' fires with a NORAD id when a catalog point is clicked.
+// 'hover' fires with { id, x, y, width, height } (canvas pixels) over a satellite, or null.
+const emit = defineEmits(['position-update', 'select', 'hover'])
 
 const POSITION_EMIT_INTERVAL_MS = 1000
 const EARTH_VIEW_HEIGHT_M = 20000000
@@ -50,6 +57,10 @@ const container = ref(null)
 const viewer = shallowRef(null)
 let lastEmitAt = 0
 let orbitEntities = [] // [{ entity, pass }]
+let catalogLayer = null
+let hoverHandler = null
+let hoverFrame = null
+let hoveredId = null
 let satelliteEntity = null
 let cachedTime = null
 let cachedPosition = null
@@ -171,7 +182,7 @@ function passPositions(satrec, centreMs, periodMs, fromPeriods, toPeriods) {
   const steps = Math.round((toPeriods - fromPeriods) * PASS_SAMPLES_PER_ORBIT)
   for (let i = 0; i <= steps; i++) {
     const date = new Date(centreMs + (fromPeriods + i / PASS_SAMPLES_PER_ORBIT) * periodMs)
-    const { position } = satellite.propagate(satrec, date)
+    const position = satellite.propagate(satrec, date)?.position
     const cartesian = position && toCartesian(satellite.eciToEcf(position, satellite.gstime(date)))
     if (cartesian) positions.push(cartesian)
   }
@@ -221,7 +232,7 @@ function orbitRingPositions(satrec) {
     ring = []
     for (let i = 0; i < RING_SAMPLES; i++) {
       const date = new Date(epochMs + (i / RING_SAMPLES) * periodMin * MS_PER_MINUTE)
-      const { position } = satellite.propagate(satrec, date)
+      const position = satellite.propagate(satrec, date)?.position
       if (position && [position.x, position.y, position.z].every(Number.isFinite)) ring.push(position)
     }
     ringEpochMs = epochMs
@@ -313,7 +324,7 @@ function drawEverything(satelliteObj) {
       const jsDate = Cesium.JulianDate.toDate(time)
       const posVel = satellite.propagate(satrec, jsDate)
 
-      if (posVel.position) {
+      if (posVel?.position) {
         const gmst = satellite.gstime(jsDate)
         const ecef = satellite.eciToEcf(posVel.position, gmst)
 
@@ -427,7 +438,69 @@ onMounted(() => {
   if (props.selectedSatellite) {
     drawEverything(props.selectedSatellite)
   }
+  syncCatalog()
+  setupHover()
 })
+
+// Hover: pick at most once per animation frame, for catalog points and the selected satellite
+function hoverAt(screenPosition) {
+  if (!viewer.value || viewer.value.isDestroyed()) return
+  const picked = viewer.value.scene.pick(screenPosition)
+  const isSelectedEntity = Boolean(satelliteEntity) && picked?.id === satelliteEntity
+  const id = catalogLayer?.idFromPick(picked) ?? (isSelectedEntity ? props.selectedSatellite?.id : null) ?? null
+  catalogLayer?.setHovered(id)
+  const canvas = viewer.value.scene.canvas
+  canvas.style.cursor = id ? 'pointer' : ''
+  if (id === null && hoveredId === null) return
+  hoveredId = id
+  emit('hover', id
+    ? { id, x: screenPosition.x, y: screenPosition.y, width: canvas.clientWidth, height: canvas.clientHeight }
+    : null)
+}
+
+function clearHover() {
+  if (hoverFrame) cancelAnimationFrame(hoverFrame)
+  hoverFrame = null
+  catalogLayer?.setHovered(null)
+  if (hoveredId !== null) emit('hover', null)
+  hoveredId = null
+}
+
+function setupHover() {
+  hoverHandler = new Cesium.ScreenSpaceEventHandler(viewer.value.scene.canvas)
+  hoverHandler.setInputAction(({ endPosition }) => {
+    const position = Cesium.Cartesian2.clone(endPosition)
+    if (hoverFrame) cancelAnimationFrame(hoverFrame)
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = null
+      hoverAt(position)
+    })
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
+  viewer.value.scene.canvas.addEventListener('mouseleave', clearHover)
+}
+
+// The catalog layer is created only when a page passes satellites to show
+function syncCatalog() {
+  if (!viewer.value) return
+  if (props.catalog.length === 0) {
+    catalogLayer?.destroy()
+    catalogLayer = null
+    return
+  }
+  catalogLayer ??= createCatalogLayer(viewer.value, { onSelect: id => emit('select', id) })
+  catalogLayer.setSatellites(props.catalog)
+  syncCatalogVisibility()
+}
+
+// The selected satellite is drawn by its own entity, so its catalog point is hidden
+function syncCatalogVisibility() {
+  const selectedId = props.selectedSatellite?.id
+  const visible = props.visibleIds
+  catalogLayer?.setVisible(id => id !== selectedId && (!visible || visible.has(id)))
+}
+
+watch(() => props.catalog, syncCatalog)
+watch(() => [props.visibleIds, props.selectedSatellite?.id], syncCatalogVisibility)
 
 watch(() => [settings.baseMap, settings.showGrid, settings.imageryBrightness], applyImagery)
 watch(() => settings.showAtmosphere, applyAtmosphere)
@@ -453,6 +526,12 @@ watch(() => props.selectedSatellite, (newSatellite) => {
 })
 
 onBeforeUnmount(() => {
+  clearHover()
+  hoverHandler?.destroy()
+  hoverHandler = null
+  viewer.value?.scene.canvas.removeEventListener('mouseleave', clearHover)
+  catalogLayer?.destroy()
+  catalogLayer = null
   if (viewer.value && !viewer.value.isDestroyed()) {
     viewer.value.destroy()
   }

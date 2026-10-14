@@ -14,7 +14,8 @@ function normalizeLongitude(degrees) {
 }
 
 export function sampleAt(satrec, date) {
-  const { position, velocity } = satellite.propagate(satrec, date)
+  // null for decayed or malformed element sets
+  const { position, velocity } = satellite.propagate(satrec, date) ?? {}
   if (!position || !velocity) return null
 
   const geodetic = satellite.eciToGeodetic(position, satellite.gstime(date))

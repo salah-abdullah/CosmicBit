@@ -3,9 +3,19 @@
     <CesiumGlobe
       ref="globe"
       class="globe-canvas"
-      :key="selectedId"
       :selectedSatellite="currentSatellite"
-      @position-update="position = $event"
+      :catalog="settings.showCatalog ? catalog : []"
+      :visibleIds="visibleIds"
+      @select="selectedId = $event"
+      @hover="hover = $event"
+    />
+
+    <!-- Overview of the satellite under the cursor -->
+    <SatelliteTooltip
+      v-if="hoveredSatellite"
+      v-bind="hover"
+      :satellite="hoveredSatellite"
+      :isSelected="hoveredSatellite.id === selectedId"
     />
 
     <!-- Top-left: satellite picker -->
@@ -51,9 +61,58 @@
         {{ errorMessage }}
       </v-alert>
 
-      <div v-if="currentSatellite" class="text-caption text-medium-emphasis mt-3">
-        NORAD ID {{ currentSatellite.id }}
+      <div v-if="currentSatellite" class="selected-row mt-3">
+        <span class="text-caption text-medium-emphasis">NORAD ID {{ currentSatellite.id }}</span>
+        <v-btn
+          :to="`/satellites/${currentSatellite.id}`"
+          size="x-small"
+          variant="tonal"
+          append-icon="mdi-arrow-right"
+        >
+          Overview
+        </v-btn>
       </div>
+
+      <!-- Live sky: the whole catalog as points -->
+      <v-divider class="my-3" />
+      <div class="layer-head">
+        <div>
+          <div class="text-subtitle-2">All satellites</div>
+          <div class="text-caption text-medium-emphasis">
+            {{ settings.showCatalog ? `${visibleCount.toLocaleString()} shown · click one to select it` : 'Hidden' }}
+          </div>
+        </div>
+        <v-switch
+          v-model="settings.showCatalog"
+          color="primary"
+          density="compact"
+          hide-details
+          :disabled="isLoading"
+          aria-label="Show all satellites"
+        />
+      </div>
+      <template v-if="settings.showCatalog">
+        <v-chip-group v-model="orbitFilter" multiple column class="mt-1">
+          <v-chip
+            v-for="cls in ORBIT_CLASSES"
+            :key="cls.key"
+            :value="cls.key"
+            size="small"
+            variant="tonal"
+            filter
+          >
+            <span class="dot" :style="{ backgroundColor: cls.color }" />
+            {{ cls.key }} {{ (classCounts[cls.key] ?? 0).toLocaleString() }}
+          </v-chip>
+        </v-chip-group>
+        <v-checkbox
+          v-model="watchlistOnly"
+          label="Only my watchlist"
+          density="compact"
+          hide-details
+          color="primary"
+        />
+      </template>
     </v-card>
 
     <!-- Top-right: quick controls -->
@@ -103,30 +162,24 @@
       </v-tooltip>
     </div>
 
-    <!-- Bottom: live telemetry -->
-    <div v-if="currentSatellite" class="panel-telemetry">
-      <div v-for="item in telemetry" :key="item.label" class="glass telemetry-tile">
-        <v-icon :icon="item.icon" size="small" color="primary" />
-        <div>
-          <div class="telemetry-label">{{ item.label }}</div>
-          <div class="telemetry-value">{{ item.value }}</div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, shallowRef, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import CesiumGlobe from '@/components/CesiumGlobe.vue'
+import SatelliteTooltip from '@/components/globe/SatelliteTooltip.vue'
 import { loadSatellites } from '@/services/tle'
+import { ORBIT_CLASSES, classifyOrbit, orbitElements } from '@/services/stats'
 import { useSettings } from '@/composables/useSettings'
-import { formatDistance, formatLatitude, formatLongitude } from '@/utils/format'
 
 const DEFAULT_SATELLITE_ID = '25544' // ISS
 
+const UNKNOWN_ORBIT_COLOR = '#9e9e9e'
+
 const route = useRoute()
+const router = useRouter()
 const { settings } = useSettings()
 
 const globe = ref(null)
@@ -134,29 +187,50 @@ const satellites = shallowRef([])
 const selectedId = ref('')
 const isLoading = ref(true)
 const errorMessage = ref('')
-const position = ref({ longitude: 0, latitude: 0, altitude: 0 })
+// { id, x, y, width, height } while the cursor is over a satellite
+const hover = ref(null)
 
-const currentSatellite = computed(() =>
-  satellites.value.find(sat => sat.id === selectedId.value)
-)
+const currentSatellite = computed(() => satelliteById.value.get(selectedId.value))
 
-const telemetry = computed(() => [
-  {
-    label: 'Longitude',
-    icon: 'mdi-longitude',
-    value: formatLongitude(position.value.longitude, settings.coordinateFormat)
-  },
-  {
-    label: 'Latitude',
-    icon: 'mdi-latitude',
-    value: formatLatitude(position.value.latitude, settings.coordinateFormat)
-  },
-  {
-    label: 'Altitude',
-    icon: 'mdi-arrow-up-bold-circle-outline',
-    value: formatDistance(position.value.altitude, settings.distanceUnit)
+// Live sky layer: every satellite as a point coloured by orbit class
+const orbitFilter = ref(ORBIT_CLASSES.map(cls => cls.key))
+const watchlistOnly = ref(false)
+
+const orbitById = computed(() => new Map(satellites.value.map(sat => {
+  const elements = orbitElements(sat.tleLine2)
+  return [sat.id, elements ? classifyOrbit(elements) : null]
+})))
+
+const catalog = computed(() => satellites.value.map(sat => {
+  const orbit = orbitById.value.get(sat.id)
+  return { ...sat, color: ORBIT_CLASSES.find(cls => cls.key === orbit)?.color ?? UNKNOWN_ORBIT_COLOR }
+}))
+
+const classCounts = computed(() => {
+  const counts = {}
+  for (const orbit of orbitById.value.values()) {
+    if (orbit) counts[orbit] = (counts[orbit] ?? 0) + 1
   }
-])
+  return counts
+})
+
+const visibleIds = computed(() => {
+  const classes = new Set(orbitFilter.value)
+  const watchlist = new Set(settings.watchlist)
+  return new Set(satellites.value
+    .filter(sat => classes.has(orbitById.value.get(sat.id)))
+    .filter(sat => !watchlistOnly.value || watchlist.has(sat.id))
+    .map(sat => sat.id))
+})
+const visibleCount = computed(() => visibleIds.value.size)
+
+// Keep the selection in the URL so the view can be shared or reloaded
+watch(selectedId, (id) => {
+  if (id && route.query.sat !== id) router.replace({ query: { ...route.query, sat: id } })
+})
+
+const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat])))
+const hoveredSatellite = computed(() => (hover.value ? satelliteById.value.get(hover.value.id) ?? null : null))
 
 onMounted(async () => {
   try {
@@ -207,6 +281,21 @@ onMounted(async () => {
   padding: 16px;
 }
 
+.selected-row,
+.layer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
 .panel-heading {
   display: flex;
   align-items: center;
@@ -225,48 +314,8 @@ onMounted(async () => {
   border-radius: 16px;
 }
 
-.panel-telemetry {
-  position: absolute;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 12px;
-  max-width: calc(100% - 40px);
-}
 
-.telemetry-tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 150px;
-  padding: 10px 16px;
-  border-radius: 16px;
-}
 
-.telemetry-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
 
-.telemetry-value {
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
-@media (max-width: 599px) {
-  .panel-telemetry {
-    flex-direction: column;
-    gap: 8px;
-    bottom: 16px;
-  }
-
-  .telemetry-tile {
-    min-width: 0;
-    padding: 8px 14px;
-  }
-}
 </style>
