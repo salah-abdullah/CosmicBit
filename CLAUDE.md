@@ -4,10 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-- `npm run dev` — Vite dev server (port 4000, set in [vite.config.js](vite.config.js); README still says 5173)
+- `npm run dev` — Vite dev server (port 4000, set in [vite.config.js](vite.config.js))
 - `npm run build` / `npm run preview` — production build / preview
+- `npm test` — Vitest unit tests (`src/**/*.test.js`, jsdom, config in [vitest.config.js](vitest.config.js)); `npx vitest run src/services/tle.test.js` runs one file. Fixtures with real TLEs are in [src/test/fixtures.js](src/test/fixtures.js)
+- `npm run lint` — ESLint ([eslint.config.js](eslint.config.js)); `npm run format` — Prettier (most files are not yet Prettier-formatted, so don't run it as part of unrelated changes)
 
-There is no test runner or linter configured.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, tests and build on pushes to `main` and on PRs.
 
 ## Architecture
 

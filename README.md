@@ -1,95 +1,106 @@
 # CosmicBit
 
-A Vue 3 + Vite application for visualizing and tracking satellites with an interactive 3D globe. CosmicBit combines real-time satellite data visualization with an intuitive user interface powered by Cesium, Vue 3, and Vuetify.
+[![CI](https://github.com/salah-abdullah/CosmicBit/actions/workflows/ci.yml/badge.svg)](https://github.com/salah-abdullah/CosmicBit/actions/workflows/ci.yml)
+
+Real-time satellite tracker in the browser. CosmicBit loads thousands of live orbital element sets (TLEs), propagates them with SGP4 and draws them on an interactive 3D globe, with an analytics dashboard, a sortable catalog, a per-satellite TLE decoder and a mission-control watchlist.
+
+Built with **Vue 3**, **Vuetify 3**, **CesiumJS** and **satellite.js**. Client-only: no backend.
+
+<!--
+Screenshots: save them in docs/screenshots/ and uncomment.
+![Globe: live sky](docs/screenshots/globe.png)
+![Dashboard](docs/screenshots/home.png)
+![Satellite detail](docs/screenshots/detail.png)
+-->
 
 ## Features
 
-- 🌐 **Interactive 3D Globe** - Powered by Cesium.js for real-time visualization
-- 🛰️ **Satellite Tracking** - Orbit and live position of satellites from CelesTrak TLE data, propagated with satellite.js
-- ⚙️ **Settings** - Dark mode, base map, atmosphere, grid and orbit lines, distance units and coordinate format (saved in your browser)
-- 📱 **Responsive UI** - Built with Vuetify Material Design components
-- ⚡ **Fast Development** - Vite for instant HMR and optimized builds
+| Route | What it does |
+| --- | --- |
+| `/home` | Analytics dashboard: catalog size, orbit-class donut (LEO/MEO/GEO/HEO), launches per year, altitude histogram, top constellations, TLE freshness |
+| `/globe` | 3D globe with the **whole catalog as live points** coloured by orbit class, hover tooltips, click-to-track with orbit paths and live telemetry; selection is kept in the URL (`?sat=25544`) |
+| `/satellites` | Searchable, paginated catalog with sortable perigee, apogee, period, inclination, eccentricity and TLE age |
+| `/satellites/:id` | Every TLE field decoded (B*, RAAN, epoch, mod-10 checksum check), live position and a 3D view |
+| `/mission` | Watchlist of up to 12 satellites with a ground-track map of previous/current/next orbit and live telemetry |
+| `/settings` | Theme, base map, atmosphere, grid, orbit style and colour, units, coordinate format, data source, all saved locally |
 
-## Project Setup
+Also: `/` quick search, UTC clock, light/dark theme, and automatic fallback across data providers.
 
-### Prerequisites
+## Architecture
 
-- Node.js (v16 or higher)
-- npm
+```mermaid
+flowchart LR
+  subgraph Sources
+    CT[CelesTrak]
+    SN[SatNOGS]
+    FB[Fallback APIs]
+  end
+  Sources --> TLE["services/tle.js<br/>validate · 2h cache · fallback"]
+  TLE --> Views["Home · Satellites · Mission · Detail"]
+  TLE --> Globe["views/Globe.vue"]
+  Globe --> CG["CesiumGlobe.vue<br/>selected satellite + orbit"]
+  CG --> Layer["catalogLayer.js<br/>PointPrimitiveCollection"]
+  Layer <-- "time (1 Hz) / positions<br/>Float64Array, transferred" --> W["propagate.worker.js<br/>SGP4 for every satellite"]
+  Settings["useSettings()<br/>localStorage"] -.-> CG
+  Settings -.-> TLE
+```
 
-### Installation
+- **`src/services/tle.js`**: fetches TLE text, keeps only valid 3-line blocks, caches it in `localStorage` for 2 hours, and walks a list of providers if the preferred one is down (an expired cache beats an empty screen).
+- **`src/services/stats.js`, `tleElements.js`**: orbit class, period, perigee/apogee (Kepler's third law) and every TLE field, read straight from the text, with no propagation needed.
+- **`src/workers/propagate.worker.js`**: runs SGP4 for the whole catalog off the main thread and returns positions in one transferable buffer.
+- **`src/components/CesiumGlobe.vue`**: the only Cesium component; cleans up its viewer, worker and handlers on unmount.
+- **`src/composables/useSettings.js`**: one reactive settings object shared app-wide, validated and merged over defaults when loaded.
+
+## Technical decisions
+
+- **Web Worker for propagation.** SGP4 for ~10k satellites takes long enough to drop frames on the main thread. The worker gets the TLEs once, then only a timestamp each second, and sends back a `Float64Array` that is transferred rather than copied.
+- **Primitives, not entities.** One Cesium `PointPrimitiveCollection` for the catalog instead of one `Entity` per satellite. Entities each carry their own property-evaluation overhead; a single primitive collection keeps rendering cheap.
+- **1 Hz refresh.** Satellites in LEO move ~7.5 km/s, which is a few pixels per second at globe zoom, so updating every second looks smooth and keeps CPU low. Telemetry events are throttled to the same rate.
+- **Units.** satellite.js works in km, Cesium's `Cartesian3` in metres; the conversion happens in one place (`KM_TO_M`), and every propagation result is checked with `Number.isFinite` because decayed or stale TLEs produce `NaN` or `null`.
+- **Untrusted data.** Satellite names come from third parties, so they are rendered as text, never with `v-html`. TLE blocks must have matching catalog numbers on both lines, and `localStorage` is parsed in `try/catch` and merged over defaults.
+- **Tests on the math, not the pixels.** Unit tests cover TLE parsing, checksum, element decoding, orbit classification and formatting with real element sets. Writing them found three bugs (mismatched TLE lines accepted, name-less feeds mis-named, DMS rounding to `60.0"`).
+
+## Getting started
+
+Requires Node.js 20+.
 
 ```bash
 npm install
+npm run dev        # http://localhost:4000
 ```
 
-## Available Scripts
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Vite dev server on port 4000 (also proxies providers without CORS) |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:watch` | Tests in watch mode |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier |
 
-### Development Server
+CI runs lint, tests and the build on every push to `main` and on pull requests.
 
-```bash
-npm run dev
-```
+> SatNOGS and AMSAT don't send CORS headers, so they only work through the dev proxy. Production builds use CelesTrak and the CORS-enabled fallbacks.
 
-Runs the app in development mode. Open [http://localhost:4000](http://localhost:4000) to view it in the browser.
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-Builds the app for production to the `dist` folder.
-
-### Preview Production Build
-
-```bash
-npm run preview
-```
-
-Previews the production build locally.
-
-## Project Structure
+## Project structure
 
 ```
 src/
 ├── components/
-│   └── CesiumGlobe.vue       # Globe, orbit and satellite rendering
-├── composables/
-│   └── useSettings.js        # Shared, persisted user settings
-├── services/
-│   └── tle.js                # CelesTrak TLE fetching, parsing, caching
-├── utils/
-│   └── format.js             # Distance and coordinate formatting
-├── views/                    # Home, Globe, Satellites, Settings
-├── router/index.js           # Vue Router (lazy-loaded views)
-├── App.vue                   # Shell: navigation and theme
-└── main.js                   # Entry point
+│   ├── CesiumGlobe.vue        # 3D globe, selected satellite, orbit paths
+│   ├── AppHeader.vue          # Title, search, data source, clock, theme
+│   ├── globe/                 # Catalog point layer, hover tooltip
+│   └── home/                  # Dashboard widgets (charts, map, stat cards)
+├── composables/               # useSettings, useLiveSatellite, useLiveFleet
+├── services/                  # TLE loading/parsing, orbit stats, TLE field decoder
+├── workers/propagate.worker.js
+├── utils/format.js            # Distance and coordinate formatting
+├── views/                     # Home, Globe, Satellites, SatelliteDetail, MissionControl, Settings
+├── router/index.js
+└── test/fixtures.js           # Real TLEs used by the unit tests
 ```
 
-## Dependencies
+## Data
 
-### Core Framework
-- **vue** (^3.5.13) - Progressive JavaScript framework
-- **vue-router** (^4.5.1) - Official router for Vue.js
-- **vite** (^6.3.1) - Next generation frontend tooling
-
-### 3D & Geospatial
-- **cesium** (^1.128.0) - WebGL mapping and geospatial visualization
-- **satellite.js** (^6.0.0) - Satellite orbital mechanics
-
-### UI Framework
-- **vuetify** (^3.8.0-beta.0) - Material Design component framework for Vue 3
-- **@mdi/font** (^7.4.47) - Material Design Icons
-
-### Build Tools
-- **@vitejs/plugin-vue** (^5.2.2) - Vue 3 support for Vite
-- **vite-plugin-cesium** (^1.2.23) - Cesium integration for Vite
-
-## Development
-
-This project uses Vue 3's `<script setup>` syntax for Single File Components (SFCs). For more information, refer to the [Vue 3 Script Setup Guide](https://v3.vuejs.org/api/sfc-script-setup.html).
-
-## License
-
-This project is open source and available under the MIT License.
+Orbital data from [CelesTrak](https://celestrak.org), [SatNOGS DB](https://db.satnogs.org) and the community [TLE API](https://tle.ivanstanojevic.me). TLE accuracy degrades with age (roughly km per day for LEO), so the dashboard shows how fresh the catalog is.
