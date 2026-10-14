@@ -396,6 +396,10 @@ onMounted(() => {
     selectionIndicator: false,
     baseLayerPicker: false,
     geocoder: false,
+    // The app has its own controls (Globe page toolbar, Settings → View mode)
+    homeButton: false,
+    sceneModePicker: false,
+    navigationHelpButton: false,
     terrainProvider: new Cesium.EllipsoidTerrainProvider(),
     // Without this the viewer first requests Cesium ion's default imagery, which needs an API token
     baseLayer: false,
@@ -465,9 +469,8 @@ onBeforeUnmount(() => {
 
 .orbit-legend {
   position: absolute;
-  /* below Cesium's own toolbar in the top-right corner */
-  top: 56px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;

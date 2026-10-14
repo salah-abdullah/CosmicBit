@@ -76,6 +76,7 @@ export function tleDetails(tleLine1, now = Date.now()) {
     designator: Number.isFinite(launchYY)
       ? `${toFullYear(launchYY)}-${designator.slice(2)}`
       : '',
+    epochMs,
     ageDays: epochMs === null ? null : Math.max(0, (now - epochMs) / MS_PER_DAY)
   }
 }

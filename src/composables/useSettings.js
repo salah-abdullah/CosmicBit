@@ -2,6 +2,7 @@ import { reactive, watch } from 'vue'
 
 const STORAGE_KEY = 'cosmicbit-settings'
 const ORBIT_STYLES = ['passes', 'ring']
+export const MAX_WATCHED = 12
 
 export const defaultSettings = {
   theme: 'light',

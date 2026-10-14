@@ -75,7 +75,7 @@
                   <span class="badge" :style="badgeStyle(item.orbit)">{{ item.orbit ?? '?' }}</span>
                 </div>
                 <div class="cell name-cell">
-                  <div class="row-name">{{ item.sat.name }}</div>
+                  <router-link :to="`/satellites/${item.sat.id}`" class="row-name">{{ item.sat.name }}</router-link>
                   <div class="row-meta">NORAD {{ item.sat.id }}</div>
                 </div>
                 <div class="cell">
@@ -92,14 +92,25 @@
                 </div>
                 <div class="cell action">
                   <v-btn
+                    :to="`/satellites/${item.sat.id}`"
+                    icon
+                    variant="text"
+                    size="small"
+                    :aria-label="`Overview of ${item.sat.name}`"
+                  >
+                    <v-icon icon="mdi-information-outline" />
+                    <v-tooltip activator="parent" location="top">Overview</v-tooltip>
+                  </v-btn>
+                  <v-btn
                     :to="{ path: '/globe', query: { sat: item.sat.id } }"
+                    icon
                     variant="tonal"
                     color="primary"
                     size="small"
-                    rounded="lg"
-                    prepend-icon="mdi-earth"
+                    :aria-label="`Open ${item.sat.name} on the globe`"
                   >
-                    Track
+                    <v-icon icon="mdi-earth" />
+                    <v-tooltip activator="parent" location="top">Open on globe</v-tooltip>
                   </v-btn>
                 </div>
               </div>
@@ -399,7 +410,9 @@ onMounted(async () => {
 }
 
 .cell.action {
-  text-align: right;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
 }
 
 .end-note {
@@ -424,10 +437,18 @@ onMounted(async () => {
 }
 
 .row-name {
+  display: block;
+  color: inherit;
+  text-decoration: none;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.row-name:hover {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: underline;
 }
 
 .row-meta {

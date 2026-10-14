@@ -9,6 +9,7 @@ const routes = [
   { path: '/mission', component: () => import('@/views/MissionControl.vue'), meta: { title: 'Mission control', icon: 'mdi-radar' } },
   { path: '/globe', component: () => import('@/views/Globe.vue'), meta: { title: 'Globe', icon: 'mdi-earth' } },
   { path: '/satellites', component: () => import('@/views/Satellites.vue'), meta: { title: 'Satellites', icon: 'mdi-satellite-variant' } },
+  { path: '/satellites/:id', component: () => import('@/views/SatelliteDetail.vue'), meta: { title: 'Satellite details', icon: 'mdi-satellite-variant' } },
   { path: '/settings', component: () => import('@/views/Settings.vue'), meta: { title: 'Settings', icon: 'mdi-cog-outline' } }
 ]
 

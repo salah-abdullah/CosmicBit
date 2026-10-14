@@ -104,12 +104,12 @@
                 Track in 3D
               </v-btn>
               <v-btn
-                :to="{ path: '/satellites', query: { q: selected.id } }"
+                :to="`/satellites/${selected.id}`"
                 size="small"
                 variant="tonal"
-                prepend-icon="mdi-table-search"
+                prepend-icon="mdi-information-outline"
               >
-                In catalog
+                Details
               </v-btn>
             </div>
           </div>
@@ -146,10 +146,9 @@ import { loadSatellites } from '@/services/tle'
 import { ORBIT_CLASSES, classifyOrbit, orbitElements, tleDetails } from '@/services/stats'
 import { useLiveSatellite } from '@/composables/useLiveSatellite'
 import { useLiveFleet } from '@/composables/useLiveFleet'
-import { useSettings } from '@/composables/useSettings'
+import { useSettings, MAX_WATCHED } from '@/composables/useSettings'
 import { formatDistance, formatLatitude, formatLongitude } from '@/utils/format'
 
-const MAX_WATCHED = 12
 const METERS_PER_KM = 1000
 const KM_S_TO_KM_H = 3600
 // Famous spacecraft offered as one-click additions
