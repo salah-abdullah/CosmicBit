@@ -6,6 +6,7 @@ import Home from '@/views/Home.vue'
 const routes = [
   { path: '/', redirect: '/home' },
   { path: '/home', component: Home, meta: { title: 'Dashboard', icon: 'mdi-view-dashboard-outline' } },
+  { path: '/mission', component: () => import('@/views/MissionControl.vue'), meta: { title: 'Mission control', icon: 'mdi-radar' } },
   { path: '/globe', component: () => import('@/views/Globe.vue'), meta: { title: 'Globe', icon: 'mdi-earth' } },
   { path: '/satellites', component: () => import('@/views/Satellites.vue'), meta: { title: 'Satellites', icon: 'mdi-satellite-variant' } },
   { path: '/settings', component: () => import('@/views/Settings.vue'), meta: { title: 'Settings', icon: 'mdi-cog-outline' } }

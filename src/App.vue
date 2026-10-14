@@ -43,6 +43,7 @@ const rail = ref(true)
 
 const navItems = [
   { title: 'Home', to: '/home', icon: 'mdi-home' },
+  { title: 'Mission control', to: '/mission', icon: 'mdi-radar' },
   { title: 'Globe', to: '/globe', icon: 'mdi-earth' },
   { title: 'Satellites', to: '/satellites', icon: 'mdi-satellite-variant' },
   { title: 'Settings', to: '/settings', icon: 'mdi-cog' }
