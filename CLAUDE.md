@@ -14,12 +14,11 @@ There is no test runner or linter configured.
 Vue 3 (`<script setup>`) + Vuetify 3 + Cesium + satellite.js, built with Vite. Plain JavaScript, no TypeScript. The `@` alias maps to `src/`.
 
 - [src/App.vue](src/App.vue) is the shell: Vuetify nav drawer (routes + dark/light toggle via `useTheme`) wrapping `<router-view />`. Routes are in [src/router/index.js](src/router/index.js): `/home`, `/globe`, `/satellites`, `/settings`.
-- [src/components/CesiumGlobe.vue](src/components/CesiumGlobe.vue) is the single globe component. It takes a `selectedSatellite` prop (`{ name, tleLine1, tleLine2 }`), propagates the TLE with satellite.js (ECI → ECF via `gstime`), draws a ~100‑minute orbit polyline plus a satellite entity whose position is a Cesium `CallbackProperty`, and emits `position-update` (longitude/latitude/altitude).
-- Two views consume it with their own TLE fetching (duplicated logic, not shared):
-  - [src/views/Globe.vue](src/views/Globe.vue) mounts [src/Main.vue](src/Main.vue), which fetches CelesTrak `stations.txt`, parses 3-line TLE blocks, and remounts the globe via `:key` on selection change.
-  - [src/views/Satellites.vue](src/views/Satellites.vue) tries CelesTrak `active.txt` first and falls back to `stations.txt` if unavailable.
-- [src/views/Settings.vue](src/views/Settings.vue) persists settings (base map, atmosphere, refresh interval, units, etc.) to `localStorage` under `cosmicbit-settings`, but nothing else reads them yet — the globe does not currently apply these settings. Theme is toggled through Vuetify's `theme.global.name`.
+- [src/components/CesiumGlobe.vue](src/components/CesiumGlobe.vue) is the single globe component. It takes a `selectedSatellite` prop (`{ name, tleLine1, tleLine2 }`), propagates the TLE with satellite.js (ECI → ECF via `gstime`), draws a ~100‑minute orbit polyline plus a satellite entity whose position is a Cesium `CallbackProperty`, and emits `position-update` (longitude/latitude/altitude, throttled to 1 Hz).
+- [src/services/tle.js](src/services/tle.js) fetches and parses CelesTrak TLEs (validated 3-line blocks, `id` taken from the NORAD number, 2h `localStorage` cache). `loadSatellites()` falls back from `active.txt` to `stations.txt`.
+- Two views consume it: [src/views/Globe.vue](src/views/Globe.vue) (stations dropdown + live position readout) and [src/views/Satellites.vue](src/views/Satellites.vue) (searchable virtual list of the active feed). Both remount the globe via `:key`, so `CesiumGlobe` must destroy its viewer on unmount (it does).
+- [src/composables/useSettings.js](src/composables/useSettings.js) is a module-level singleton for user settings (`cosmicbit-settings` in `localStorage`, including the theme). `App.vue` applies the theme, `CesiumGlobe` applies base map/atmosphere/grid/orbit settings, and `Globe.vue` formats readouts with [src/utils/format.js](src/utils/format.js). [src/views/Settings.vue](src/views/Settings.vue) only edits the shared object.
 
 ## Cesium setup
 
-`vite-plugin-cesium` serves Cesium's static assets and `CESIUM_BASE_URL` is defined as `/cesium` in the Vite config. Vuetify is registered with all components/directives imported globally in [src/main.js](src/main.js).
+`vite-plugin-cesium` serves Cesium's static assets and `CESIUM_BASE_URL` is defined as `/cesium` in the Vite config. Vuetify components/directives are auto-imported by `vite-plugin-vuetify`, so `src/main.js` does not import them.

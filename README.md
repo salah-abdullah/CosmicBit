@@ -5,8 +5,8 @@ A Vue 3 + Vite application for visualizing and tracking satellites with an inter
 ## Features
 
 - 🌐 **Interactive 3D Globe** - Powered by Cesium.js for real-time visualization
-- 🛰️ **Satellite Tracking** - Track satellites in real-time using satellite.js
-- ⚙️ **Customizable Settings** - Configure visualization options
+- 🛰️ **Satellite Tracking** - Orbit and live position of satellites from CelesTrak TLE data, propagated with satellite.js
+- ⚙️ **Settings** - Dark mode, base map, atmosphere, grid and orbit lines, distance units and coordinate format (saved in your browser)
 - 📱 **Responsive UI** - Built with Vuetify Material Design components
 - ⚡ **Fast Development** - Vite for instant HMR and optimized builds
 
@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-Runs the app in development mode. Open [http://localhost:5173](http://localhost:5173) to view it in the browser.
+Runs the app in development mode. Open [http://localhost:4000](http://localhost:4000) to view it in the browser.
 
 ### Build for Production
 
@@ -54,20 +54,17 @@ Previews the production build locally.
 ```
 src/
 ├── components/
-│   └── DebrisGlobe.vue       # 3D globe visualization component
-├── views/
-│   ├── Globe.vue             # Main globe view
-│   ├── Home.vue              # Home page
-│   ├── Satellites.vue        # Satellite tracking view
-│   └── Settings.vue          # Settings configuration
-├── plugins/
-│   └── vuetify.js            # Vuetify configuration
-├── router/
-│   └── index.js              # Vue Router configuration
-├── assets/                   # Static assets
-├── App.vue                   # Root component
-├── main.js                   # Application entry point
-└── style.css                 # Global styles
+│   └── CesiumGlobe.vue       # Globe, orbit and satellite rendering
+├── composables/
+│   └── useSettings.js        # Shared, persisted user settings
+├── services/
+│   └── tle.js                # CelesTrak TLE fetching, parsing, caching
+├── utils/
+│   └── format.js             # Distance and coordinate formatting
+├── views/                    # Home, Globe, Satellites, Settings
+├── router/index.js           # Vue Router (lazy-loaded views)
+├── App.vue                   # Shell: navigation and theme
+└── main.js                   # Entry point
 ```
 
 ## Dependencies

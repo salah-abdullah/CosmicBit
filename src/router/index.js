@@ -1,16 +1,14 @@
 // src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '@/views/Home.vue'
-import Globe from '@/views/Globe.vue'
-import Satellites from '@/views/Satellites.vue'
-import Settings from '@/views/Settings.vue'
 
+// Globe and Satellites pull in Cesium, so load them on demand.
 const routes = [
   { path: '/', redirect: '/home' },
   { path: '/home', component: Home },
-  { path: '/globe', component: Globe },
-  { path: '/satellites', component: Satellites },
-  { path: '/settings', component: Settings }
+  { path: '/globe', component: () => import('@/views/Globe.vue') },
+  { path: '/satellites', component: () => import('@/views/Satellites.vue') },
+  { path: '/settings', component: () => import('@/views/Settings.vue') }
 ]
 
 export const router = createRouter({

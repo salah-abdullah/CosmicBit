@@ -1,12 +1,13 @@
 <template>
-  <div id="cesiumContainer" style="width: 100%; height: 100%;"></div>
+  <div ref="container" class="cesium-container"></div>
 </template>
 
 <script setup>
-import { onMounted, ref, watch, defineProps, defineEmits } from 'vue'
+import { onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import * as Cesium from 'cesium'
 import * as satellite from 'satellite.js'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
+import { useSettings } from '@/composables/useSettings'
 
 const props = defineProps({
   selectedSatellite: Object
@@ -14,12 +15,62 @@ const props = defineProps({
 
 const emit = defineEmits(['position-update'])
 
-const viewer = ref(null)
+const POSITION_EMIT_INTERVAL_MS = 1000
+
+const container = ref(null)
+// shallowRef: Cesium objects must not be wrapped in Vue reactive proxies
+const viewer = shallowRef(null)
+let lastEmitAt = 0
+let orbitEntity = null
+
+const { settings } = useSettings()
+
+const BASE_MAPS = {
+  Street: {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    subdomains: ['a', 'b', 'c'],
+    credit: '© OpenStreetMap contributors'
+  },
+  Dark: {
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+    subdomains: ['a', 'b', 'c', 'd'],
+    credit: '© OpenStreetMap contributors © CARTO'
+  },
+  Light: {
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+    subdomains: ['a', 'b', 'c', 'd'],
+    credit: '© OpenStreetMap contributors © CARTO'
+  }
+}
+
+// Rebuilds the imagery stack: the selected base map, plus an optional grid on top.
+function applyImagery() {
+  if (!viewer.value) return
+  const layers = viewer.value.imageryLayers
+  layers.removeAll()
+  layers.addImageryProvider(
+    new Cesium.UrlTemplateImageryProvider(BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Street)
+  )
+  if (settings.showGrid) {
+    layers.addImageryProvider(new Cesium.GridImageryProvider())
+  }
+  viewer.value.scene.requestRender()
+}
+
+function applyAtmosphere() {
+  if (!viewer.value) return
+  const { scene } = viewer.value
+  scene.globe.showGroundAtmosphere = settings.showAtmosphere
+  scene.skyAtmosphere.show = settings.showAtmosphere
+  scene.requestRender()
+}
+
 //draw the satellite and its orbit on the globe
 function drawEverything(satelliteObj) {
   if (!satelliteObj) return
 
   viewer.value.entities.removeAll()
+  orbitEntity = null
 
   const satrec = satellite.twoline2satrec(
     satelliteObj.tleLine1,
@@ -52,8 +103,9 @@ function drawEverything(satelliteObj) {
 
   // draw the orbit and satellite
   if (orbitPositions.length > 0) {
-    viewer.value.entities.add({
+    orbitEntity = viewer.value.entities.add({
       name: `${satelliteObj.name} Orbit`,
+      show: settings.showOrbits,
       polyline: {
         positions: orbitPositions,
         width: 4,
@@ -88,11 +140,15 @@ function drawEverything(satelliteObj) {
           )
 
           const cartographic = Cesium.Cartographic.fromCartesian(cartesian)
-          emit('position-update', {
-            longitude: Cesium.Math.toDegrees(cartographic.longitude),
-            latitude: Cesium.Math.toDegrees(cartographic.latitude),
-            altitude: cartographic.height
-          })
+          const now = Date.now()
+          if (now - lastEmitAt >= POSITION_EMIT_INTERVAL_MS) {
+            lastEmitAt = now
+            emit('position-update', {
+              longitude: Cesium.Math.toDegrees(cartographic.longitude),
+              latitude: Cesium.Math.toDegrees(cartographic.latitude),
+              altitude: cartographic.height
+            })
+          }
 
           return cartesian
         }
@@ -143,7 +199,7 @@ function drawEverything(satelliteObj) {
 }
 
 onMounted(() => {
-  viewer.value = new Cesium.Viewer('cesiumContainer', {
+  viewer.value = new Cesium.Viewer(container.value, {
     shouldAnimate: true,
     sceneMode: Cesium.SceneMode.SCENE3D,
     animation: false,
@@ -155,18 +211,11 @@ onMounted(() => {
     terrainProvider: new Cesium.EllipsoidTerrainProvider()
   })
 
-  const imageryProvider = new Cesium.UrlTemplateImageryProvider({
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    subdomains: ['a', 'b', 'c'],
-    credit: 'OpenStreetMap'
-  })
-
-  viewer.value.imageryLayers.removeAll()
-  viewer.value.imageryLayers.addImageryProvider(imageryProvider)
+  applyImagery()
+  applyAtmosphere()
 
   viewer.value.scene.globe.show = true
   viewer.value.scene.globe.enableLighting = true
-  viewer.value.scene.globe.showGroundAtmosphere = true
   viewer.value.scene.globe.baseColor = Cesium.Color.WHITE
   viewer.value.scene.backgroundColor = Cesium.Color.BLACK
 
@@ -185,16 +234,31 @@ onMounted(() => {
   }
 })
 
+watch(() => settings.baseMap, applyImagery)
+watch(() => settings.showGrid, applyImagery)
+watch(() => settings.showAtmosphere, applyAtmosphere)
+watch(() => settings.showOrbits, () => {
+  if (orbitEntity) orbitEntity.show = settings.showOrbits
+  viewer.value?.scene.requestRender()
+})
+
 // update the globe whenever a new satellite is selected
 watch(() => props.selectedSatellite, (newSatellite) => {
   if (newSatellite && viewer.value) {
     drawEverything(newSatellite)
   }
-}, { immediate: true })
+})
+
+onBeforeUnmount(() => {
+  if (viewer.value && !viewer.value.isDestroyed()) {
+    viewer.value.destroy()
+  }
+  viewer.value = null
+})
 </script>
 
 <style scoped>
-#cesiumContainer {
+.cesium-container {
   width: 100%;
   height: 100%;
   margin: 0;

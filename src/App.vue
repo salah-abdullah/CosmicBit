@@ -1,6 +1,5 @@
 <template>
-  <v-card>
-    <v-layout>
+  <v-layout>
       <!-- Sidebar Navigation Drawer -->
       <v-navigation-drawer
         v-model="drawer"
@@ -9,11 +8,7 @@
         @click="rail = false"
       >
         <!-- User Info -->
-        <v-list-item
-          prepend-avatar=""
-          title="Salah Abdullah"
-          nav
-        >
+        <v-list-item title="CosmicBit" prepend-icon="mdi-orbit" nav>
           <template v-slot:append>
             <v-btn
               icon="mdi-chevron-left"
@@ -53,7 +48,6 @@
               v-model="isDark"
               inset
               hide-details
-              @change="toggleTheme"
             />
           </template>
         </v-list-item>
@@ -64,12 +58,12 @@
         <router-view />
       </v-main>
     </v-layout>
-  </v-card>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useTheme } from 'vuetify'
+import { useSettings } from '@/composables/useSettings'
 
 const drawer = ref(true)
 const rail = ref(true)
@@ -83,12 +77,17 @@ const navItems = [
 
 // Theme handling
 const theme = useTheme()
-const isDark = computed({
-  get: () => theme.global.name.value === 'dark',
-  set: (val) => (theme.global.name.value = val ? 'dark' : 'light')
-})
+const { settings } = useSettings()
 
-function toggleTheme() {
-  // Automatically handled by computed
-}
+// The saved theme is the source of truth; Vuetify's theme follows it.
+watch(() => settings.theme, (name) => {
+  theme.global.name.value = name
+}, { immediate: true })
+
+const isDark = computed({
+  get: () => settings.theme === 'dark',
+  set: (val) => {
+    settings.theme = val ? 'dark' : 'light'
+  }
+})
 </script>
