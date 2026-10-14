@@ -1,0 +1,69 @@
+<template>
+  <div class="toolbar">
+    <v-tooltip text="Reset view" location="left">
+      <template #activator="{ props: tip }">
+        <v-btn v-bind="tip" icon="mdi-earth" variant="text" @click="emit('reset-view')" />
+      </template>
+    </v-tooltip>
+    <v-tooltip text="Focus satellite" location="left">
+      <template #activator="{ props: tip }">
+        <v-btn
+          v-bind="tip"
+          icon="mdi-crosshairs-gps"
+          variant="text"
+          :disabled="!canFocus"
+          @click="emit('focus-satellite')"
+        />
+      </template>
+    </v-tooltip>
+    <v-tooltip text="Toggle orbit line" location="left">
+      <template #activator="{ props: tip }">
+        <v-btn
+          v-bind="tip"
+          icon="mdi-orbit"
+          variant="text"
+          :color="settings.showOrbits ? 'primary' : undefined"
+          @click="settings.showOrbits = !settings.showOrbits"
+        />
+      </template>
+    </v-tooltip>
+    <v-tooltip text="Toggle satellite name" location="left">
+      <template #activator="{ props: tip }">
+        <v-btn
+          v-bind="tip"
+          icon="mdi-label-outline"
+          variant="text"
+          :color="settings.showLabel ? 'primary' : undefined"
+          @click="settings.showLabel = !settings.showLabel"
+        />
+      </template>
+    </v-tooltip>
+    <v-tooltip text="Settings" location="left">
+      <template #activator="{ props: tip }">
+        <v-btn v-bind="tip" icon="mdi-cog-outline" variant="text" to="/settings" />
+      </template>
+    </v-tooltip>
+  </div>
+</template>
+
+<script setup>
+import { useSettings } from '@/composables/useSettings'
+
+defineProps({
+  // Whether there is a selected satellite to fly to
+  canFocus: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['reset-view', 'focus-satellite'])
+
+const { settings } = useSettings()
+</script>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 16px;
+}
+</style>

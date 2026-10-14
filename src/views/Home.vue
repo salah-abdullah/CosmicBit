@@ -1,7 +1,7 @@
 <template>
   <v-container class="home">
-    <v-alert v-if="errorMessage" type="warning" variant="tonal" class="mb-4" closable>
-      {{ errorMessage }}
+    <v-alert v-if="notice" type="warning" variant="tonal" class="mb-4" closable>
+      {{ notice }}
     </v-alert>
 
     <!-- Key numbers -->
@@ -14,27 +14,21 @@
     <!-- Catalog analytics -->
     <v-row dense>
       <v-col cols="12" md="6" lg="4">
-        <v-card variant="flat" border rounded="xl" class="panel">
-          <h2 class="panel-title">Orbit classes</h2>
-          <p class="panel-sub">From each satellite's period and eccentricity</p>
+        <PanelCard title="Orbit classes" subtitle="From each satellite's period and eccentricity">
           <v-skeleton-loader v-if="isLoading" type="image" />
           <OrbitDonut v-else-if="stats" :counts="stats.classCounts" />
-        </v-card>
+        </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6" lg="4">
-        <v-card variant="flat" border rounded="xl" class="panel">
-          <h2 class="panel-title">Launches by year</h2>
-          <p class="panel-sub">Active satellites by launch year</p>
+        <PanelCard title="Launches by year" subtitle="Active satellites by launch year">
           <v-skeleton-loader v-if="isLoading" type="image" max-height="190" />
           <BarChart v-else-if="stats" :items="stats.launchesByYear" label="Satellites by launch year" />
-        </v-card>
+        </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6" lg="4">
-        <v-card variant="flat" border rounded="xl" class="panel">
-          <h2 class="panel-title">Altitude distribution</h2>
-          <p class="panel-sub">Mean orbit altitude in km</p>
+        <PanelCard title="Altitude distribution" subtitle="Mean orbit altitude in km">
           <v-skeleton-loader v-if="isLoading" type="image" max-height="190" />
           <BarChart
             v-else-if="stats"
@@ -43,73 +37,48 @@
             label="Satellites by altitude band"
             color="linear-gradient(180deg, #81c784, #4fc3f7)"
           />
-        </v-card>
+        </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6">
-        <v-card variant="flat" border rounded="xl" class="panel">
-          <h2 class="panel-title">Largest constellations</h2>
-          <p class="panel-sub">Select one to filter the satellite list</p>
+        <PanelCard title="Largest constellations" subtitle="Select one to filter the satellite list">
           <v-skeleton-loader v-if="isLoading" type="list-item@4" />
-          <ul v-else-if="stats" class="bars">
-            <li v-for="group in stats.topConstellations" :key="group.name">
-              <button type="button" class="bar-row" @click="openConstellation(group.name)">
-                <span class="bar-name">{{ group.name }}</span>
-                <span class="bar-track">
-                  <span class="bar-fill" :style="{ width: barWidth(group.count) }" />
-                </span>
-                <span class="bar-count">{{ group.count.toLocaleString() }}</span>
-              </button>
-            </li>
-          </ul>
-        </v-card>
+          <ConstellationList v-else-if="stats" :groups="stats.topConstellations" @select="openConstellation" />
+        </PanelCard>
       </v-col>
 
       <v-col cols="12" md="6">
-        <v-card variant="flat" border rounded="xl" class="panel">
-          <h2 class="panel-title">Data health</h2>
-          <p class="panel-sub">How fresh and how broad the loaded data is</p>
+        <PanelCard title="Data health" subtitle="How fresh and how broad the loaded data is">
           <v-skeleton-loader v-if="isLoading" type="list-item@4" />
-          <dl v-else-if="stats" class="facts">
-            <div v-for="fact in healthFacts" :key="fact.label" class="fact">
-              <dt>{{ fact.label }}</dt>
-              <dd>{{ fact.value }}</dd>
-            </div>
-          </dl>
-        </v-card>
+          <FactList v-else-if="stats" :items="healthFacts" />
+        </PanelCard>
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import PanelCard from '@/components/common/PanelCard.vue'
+import FactList from '@/components/common/FactList.vue'
 import StatCard from '@/components/home/StatCard.vue'
 import OrbitDonut from '@/components/home/OrbitDonut.vue'
 import BarChart from '@/components/home/BarChart.vue'
-import { loadSatellites, SOURCE_LABELS } from '@/services/tle'
+import ConstellationList from '@/components/home/ConstellationList.vue'
+import { SOURCE_LABELS } from '@/services/tle'
 import { analyzeSatellites } from '@/services/stats'
+import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 import { useSettings } from '@/composables/useSettings'
-import { formatDistance } from '@/utils/format'
-
-const METERS_PER_KM = 1000
+import { DASH, formatAge, formatDistanceKm } from '@/utils/format'
 
 const router = useRouter()
 const { settings } = useSettings()
+const { satellites, source, isLoading, errorMessage, warningMessage } = useSatelliteCatalog()
 
-const satellites = shallowRef([])
-const isLoading = ref(true)
-const source = ref('')
-const errorMessage = ref('')
-
+const notice = computed(() => errorMessage.value || warningMessage.value)
 const sourceLabel = computed(() => SOURCE_LABELS[source.value] ?? 'Unknown source')
 const stats = computed(() => (satellites.value.length ? analyzeSatellites(satellites.value) : null))
-
-function ageLabel(days) {
-  if (days === null || days === undefined) return '—'
-  return days < 1 ? `${Math.round(days * 24)} h` : `${Math.round(days)} d`
-}
 
 const statCards = computed(() => {
   const s = stats.value
@@ -117,28 +86,28 @@ const statCards = computed(() => {
     {
       icon: 'mdi-satellite-variant',
       label: 'Satellites tracked',
-      value: s ? s.total.toLocaleString() : '—',
+      value: s ? s.total.toLocaleString() : DASH,
       hint: `Source: ${sourceLabel.value}`,
       color: '#4fc3f7'
     },
     {
       icon: 'mdi-arrow-expand-vertical',
       label: 'Average altitude',
-      value: s ? formatDistance(s.averageAltitudeKm * METERS_PER_KM, settings.distanceUnit) : '—',
+      value: formatDistanceKm(s?.averageAltitudeKm, settings.distanceUnit),
       hint: 'Mean of perigee and apogee',
       color: '#81c784'
     },
     {
       icon: 'mdi-arrow-up-bold-circle-outline',
       label: 'Highest apogee',
-      value: s?.highest ? formatDistance(s.highest.apogeeKm * METERS_PER_KM, settings.distanceUnit) : '—',
+      value: formatDistanceKm(s?.highest?.apogeeKm, settings.distanceUnit),
       hint: s?.highest?.name,
       color: '#ffb74d'
     },
     {
       icon: 'mdi-timer-sand',
       label: 'Shortest orbit',
-      value: s?.fastest ? `${s.fastest.periodMin.toFixed(1)} min` : '—',
+      value: s?.fastest ? `${s.fastest.periodMin.toFixed(1)} min` : DASH,
       hint: s?.fastest?.name,
       color: '#ba68c8'
     }
@@ -150,39 +119,17 @@ const healthFacts = computed(() => {
   if (!s) return []
   return [
     { label: 'Data source', value: sourceLabel.value },
-    { label: 'Median TLE age', value: ageLabel(s.medianTleAgeDays) },
+    { label: 'Median TLE age', value: formatAge(s.medianTleAgeDays) },
     { label: 'Older than 30 days', value: `${(s.staleShare * 100).toFixed(1)}%` },
     { label: 'Orbits analysed', value: `${s.analyzed.toLocaleString()} of ${s.total.toLocaleString()}` },
-    { label: 'Oldest launch', value: s.oldestLaunchYear ?? '—' },
-    { label: 'Newest launch', value: s.newestLaunchYear ?? '—' }
+    { label: 'Oldest launch', value: s.oldestLaunchYear ?? DASH },
+    { label: 'Newest launch', value: s.newestLaunchYear ?? DASH }
   ]
 })
-
-const maxConstellationSize = computed(() => stats.value?.topConstellations[0]?.count ?? 1)
-
-function barWidth(count) {
-  return `${(count / maxConstellationSize.value) * 100}%`
-}
 
 function openConstellation(name) {
   router.push({ path: '/satellites', query: { q: name } })
 }
-
-onMounted(async () => {
-  try {
-    const result = await loadSatellites()
-    satellites.value = result.satellites
-    source.value = result.source
-    if (result.usedFallback) {
-      errorMessage.value = 'Your selected data source is unavailable, so these numbers come from a backup source with fewer satellites. You can change the source in Settings → Data.'
-    }
-  } catch (error) {
-    console.error(error)
-    errorMessage.value = 'Unable to load satellite data at this time. Please try again later.'
-  } finally {
-    isLoading.value = false
-  }
-})
 </script>
 
 <style scoped>
@@ -191,111 +138,7 @@ onMounted(async () => {
   padding: 20px 24px 40px;
 }
 
-.panel {
-  padding: 16px 20px 20px;
-  height: 100%;
-}
-
-.panel-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.panel-sub {
-  font-size: 0.85rem;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-  margin-bottom: 12px;
-}
-
-/* Constellations */
-.bars {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.bar-row {
-  display: grid;
-  grid-template-columns: 110px 1fr 56px;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 5px 10px;
-  border-radius: 10px;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.bar-row:hover,
-.bar-row:focus-visible {
-  background: rgba(var(--v-theme-on-surface), 0.06);
-}
-
-.bar-name {
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bar-track {
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  overflow: hidden;
-}
-
-.bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #4fc3f7, #ba68c8);
-  transition: width 0.6s ease;
-}
-
-.bar-count {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Data health */
-.facts {
-  display: grid;
-  margin: 0;
-}
-
-.fact {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-
-.fact:last-child {
-  border-bottom: none;
-}
-
-.fact dt {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.fact dd {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 @media (max-width: 599px) {
   .home { padding: 16px 16px 32px; }
-  .bar-row { grid-template-columns: 90px 1fr 48px; }
 }
 </style>

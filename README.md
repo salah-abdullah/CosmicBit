@@ -48,7 +48,7 @@ flowchart LR
 - **`src/services/tle.js`**: fetches TLE text, keeps only valid 3-line blocks, caches it in `localStorage` for 2 hours, and walks a list of providers if the preferred one is down (an expired cache beats an empty screen).
 - **`src/services/stats.js`, `tleElements.js`**: orbit class, period, perigee/apogee (Kepler's third law) and every TLE field, read straight from the text, with no propagation needed.
 - **`src/workers/propagate.worker.js`**: runs SGP4 for the whole catalog off the main thread and returns positions in one transferable buffer.
-- **`src/components/CesiumGlobe.vue`**: the only Cesium component; cleans up its viewer, worker and handlers on unmount.
+- **`src/components/globe/CesiumGlobe.vue`**: the only Cesium component; cleans up its viewer, worker and handlers on unmount.
 - **`src/composables/useSettings.js`**: one reactive settings object shared app-wide, validated and merged over defaults when loaded.
 
 ## Technical decisions
@@ -88,15 +88,19 @@ CI runs lint, tests and the build on every push to `main` and on pull requests.
 ```
 src/
 ├── components/
-│   ├── CesiumGlobe.vue        # 3D globe, selected satellite, orbit paths
-│   ├── AppHeader.vue          # Title, search, data source, clock, theme
-│   ├── globe/                 # Catalog point layer, hover tooltip
-│   └── home/                  # Dashboard widgets (charts, map, stat cards)
-├── composables/               # useSettings, useLiveSatellite, useLiveFleet
-├── services/                  # TLE loading/parsing, orbit stats, TLE field decoder
+│   ├── common/                # Shared pieces: PanelCard, OrbitBadge, FactList, ValueTiles, EmptyState
+│   ├── layout/                # AppHeader (title, search, data source, clock, theme)
+│   ├── globe/                 # CesiumGlobe, catalog point layer, tooltip, picker, toolbar
+│   ├── home/                  # Dashboard widgets (stat cards, charts, constellations)
+│   ├── mission/               # Watchlist, mission view, ground track map
+│   ├── satellites/            # Catalog table and pager
+│   ├── satellite-detail/      # Detail header and panels
+│   └── settings/              # SettingRow and one component per settings tab
+├── composables/               # useSettings, useSatelliteCatalog, useWatchlist, useLiveSatellite, useLiveFleet
+├── services/                  # TLE loading/parsing, orbit stats, catalog rows, TLE field decoder
 ├── workers/propagate.worker.js
-├── utils/format.js            # Distance and coordinate formatting
-├── views/                     # Home, Globe, Satellites, SatelliteDetail, MissionControl, Settings
+├── utils/format.js            # Distance, coordinate, speed and age formatting
+├── views/                     # Thin pages: Home, Globe, Satellites, SatelliteDetail, MissionControl, Settings
 ├── router/index.js
 └── test/fixtures.js           # Real TLEs used by the unit tests
 ```

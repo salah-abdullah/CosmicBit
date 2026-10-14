@@ -27,3 +27,29 @@ export function formatLongitude(degrees, format = 'Decimal') {
 export function formatLatitude(degrees, format = 'Decimal') {
   return format === 'DMS' ? toDms(degrees, 'N', 'S') : `${degrees.toFixed(2)}°`
 }
+
+export const DASH = '—'
+const METERS_PER_KM = 1000
+const SECONDS_PER_HOUR = 3600
+const HOURS_PER_DAY = 24
+
+// Like formatDistance, but takes kilometres and shows a dash for missing values
+export function formatDistanceKm(km, unit = 'km') {
+  return km === null || km === undefined ? DASH : formatDistance(km * METERS_PER_KM, unit)
+}
+
+// `kmPerSecond` -> "27,580 km/h"
+export function formatSpeed(kmPerSecond) {
+  return `${(kmPerSecond * SECONDS_PER_HOUR).toLocaleString(undefined, { maximumFractionDigits: 0 })} km/h`
+}
+
+// Age of a TLE in days -> "5 h" or "12 d"
+export function formatAge(days) {
+  if (days === null || days === undefined) return DASH
+  return days < 1 ? `${Math.round(days * HOURS_PER_DAY)} h` : `${Math.round(days)} d`
+}
+
+// Number with fixed decimals and an optional suffix, or a dash when missing
+export function formatFixed(value, digits, suffix = '') {
+  return value === null || value === undefined ? DASH : `${value.toFixed(digits)}${suffix}`
+}

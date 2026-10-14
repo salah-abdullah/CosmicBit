@@ -31,6 +31,12 @@ export const ORBIT_CLASSES = [
   { key: 'HEO', label: 'Highly elliptical', hint: 'eccentricity > 0.25', color: '#ba68c8' }
 ]
 
+export const UNKNOWN_ORBIT_COLOR = '#9e9e9e'
+
+export function orbitColor(orbitClass) {
+  return ORBIT_CLASSES.find(cls => cls.key === orbitClass)?.color ?? UNKNOWN_ORBIT_COLOR
+}
+
 // Orbital period in minutes from a satellite.js satrec (`no` is mean motion in radians per minute).
 export function orbitPeriodMinutes(satrec) {
   return satrec?.no > 0 ? (2 * Math.PI) / satrec.no : null
@@ -85,6 +91,12 @@ export function classifyOrbit({ eccentricity, periodMin }) {
   if (eccentricity > HEO_MIN_ECCENTRICITY) return 'HEO'
   if (Math.abs(periodMin - GEO_PERIOD_MIN) < GEO_PERIOD_TOLERANCE_MIN) return 'GEO'
   return periodMin < LEO_MAX_PERIOD_MIN ? 'LEO' : 'MEO'
+}
+
+// Orbit class straight from TLE line 2, or null when the line can't be read
+export function orbitClassOf(tleLine2) {
+  const elements = orbitElements(tleLine2)
+  return elements ? classifyOrbit(elements) : null
 }
 
 // "STARLINK-1234" -> "STARLINK", "COSMOS 2251" -> "COSMOS"

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeSatellites, classifyOrbit, orbitElements, orbitPeriodMinutes, tleDetails } from './stats'
+import {
+  ORBIT_CLASSES,
+  UNKNOWN_ORBIT_COLOR,
+  analyzeSatellites,
+  classifyOrbit,
+  orbitClassOf,
+  orbitColor,
+  orbitElements,
+  orbitPeriodMinutes,
+  tleDetails
+} from './stats'
 import { ALL, GEO, GPS, ISS, MOLNIYA } from '@/test/fixtures'
 
 const MS_PER_DAY = 86_400_000
@@ -102,5 +112,23 @@ describe('analyzeSatellites', () => {
     expect(empty.averageAltitudeKm).toBe(0)
     expect(empty.highest).toBeNull()
     expect(empty.medianTleAgeDays).toBeNull()
+  })
+})
+
+describe('orbitClassOf', () => {
+  it('classifies straight from line 2', () => {
+    expect(orbitClassOf(ISS.tleLine2)).toBe('LEO')
+    expect(orbitClassOf(GEO.tleLine2)).toBe('GEO')
+  })
+
+  it('returns null for a malformed line', () => {
+    expect(orbitClassOf('2 garbage')).toBeNull()
+  })
+})
+
+describe('orbitColor', () => {
+  it('returns the class color, or grey when unknown', () => {
+    expect(orbitColor('LEO')).toBe(ORBIT_CLASSES.find(cls => cls.key === 'LEO').color)
+    expect(orbitColor(null)).toBe(UNKNOWN_ORBIT_COLOR)
   })
 })

@@ -35,7 +35,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
-import AppHeader from '@/components/AppHeader.vue'
+import AppHeader from '@/components/layout/AppHeader.vue'
 import { useSettings } from '@/composables/useSettings'
 
 const drawer = ref(true)

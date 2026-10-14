@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { formatDistance, formatLatitude, formatLongitude } from './format'
+import {
+  DASH,
+  formatAge,
+  formatDistance,
+  formatDistanceKm,
+  formatFixed,
+  formatLatitude,
+  formatLongitude,
+  formatSpeed
+} from './format'
 
 describe('formatDistance', () => {
   it('formats meters as kilometers by default', () => {
@@ -28,5 +37,42 @@ describe('formatLatitude / formatLongitude', () => {
     // 10.99999° is 10° 59' 59.964", which rounds up to a whole 11°
     expect(formatLatitude(10.99999, 'DMS')).toBe('11° 0\' 0.0" N')
     expect(formatLongitude(-20.4999999, 'DMS')).toBe('20° 30\' 0.0" W')
+  })
+})
+
+describe('formatDistanceKm', () => {
+  it('takes kilometres', () => {
+    expect(formatDistanceKm(408)).toBe('408.00 km')
+    expect(formatDistanceKm(1609.344, 'miles')).toBe('1000.00 mi')
+  })
+
+  it('shows a dash for missing values', () => {
+    expect(formatDistanceKm(null)).toBe(DASH)
+    expect(formatDistanceKm(undefined)).toBe(DASH)
+  })
+})
+
+describe('formatSpeed', () => {
+  it('converts km/s to whole km/h', () => {
+    expect(formatSpeed(0.1)).toBe('360 km/h')
+    expect(formatSpeed(0.25)).toBe('900 km/h')
+  })
+})
+
+describe('formatAge', () => {
+  it('uses hours under a day and days otherwise', () => {
+    expect(formatAge(0.25)).toBe('6 h')
+    expect(formatAge(3.4)).toBe('3 d')
+  })
+
+  it('shows a dash for missing values', () => {
+    expect(formatAge(null)).toBe(DASH)
+  })
+})
+
+describe('formatFixed', () => {
+  it('formats with a suffix, or a dash when missing', () => {
+    expect(formatFixed(51.64159, 2, '°')).toBe('51.64°')
+    expect(formatFixed(null, 2)).toBe(DASH)
   })
 })

@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/components/CesiumGlobe.vue"
+  - "src/components/globe/**"
   - "src/views/Satellites.vue"
   - "src/views/Globe.vue"
   - "src/services/tle.js"
