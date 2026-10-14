@@ -8,12 +8,15 @@ export function formatDistance(meters, unit = 'km') {
     : `${km.toFixed(2)} km`
 }
 
+const TENTHS_PER_MINUTE = 600
+const TENTHS_PER_DEGREE = 60 * TENTHS_PER_MINUTE
+
 function toDms(value, positiveLabel, negativeLabel) {
-  const abs = Math.abs(value)
-  const degrees = Math.floor(abs)
-  const minutesFloat = (abs - degrees) * 60
-  const minutes = Math.floor(minutesFloat)
-  const seconds = ((minutesFloat - minutes) * 60).toFixed(1)
+  // Round once, in tenths of a second, so 59.96" carries into the minutes instead of showing as 60.0"
+  const tenths = Math.round(Math.abs(value) * TENTHS_PER_DEGREE)
+  const degrees = Math.floor(tenths / TENTHS_PER_DEGREE)
+  const minutes = Math.floor((tenths % TENTHS_PER_DEGREE) / TENTHS_PER_MINUTE)
+  const seconds = ((tenths % TENTHS_PER_MINUTE) / 10).toFixed(1)
   return `${degrees}° ${minutes}' ${seconds}" ${value >= 0 ? positiveLabel : negativeLabel}`
 }
 

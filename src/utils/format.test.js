@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { formatDistance, formatLatitude, formatLongitude } from './format'
+
+describe('formatDistance', () => {
+  it('formats meters as kilometers by default', () => {
+    expect(formatDistance(1_234_560)).toBe('1234.56 km')
+  })
+
+  it('formats meters as miles', () => {
+    expect(formatDistance(1_609_344, 'miles')).toBe('1000.00 mi')
+  })
+})
+
+describe('formatLatitude / formatLongitude', () => {
+  it('uses two decimals in Decimal format', () => {
+    expect(formatLatitude(51.5074)).toBe('51.51°')
+    expect(formatLongitude(-122.4194)).toBe('-122.42°')
+  })
+
+  it('uses hemisphere letters in DMS format', () => {
+    expect(formatLatitude(51.5, 'DMS')).toBe('51° 30\' 0.0" N')
+    expect(formatLatitude(-33.8688, 'DMS')).toBe('33° 52\' 7.7" S')
+    expect(formatLongitude(-0.1275, 'DMS')).toBe('0° 7\' 39.0" W')
+    expect(formatLongitude(151.2093, 'DMS')).toBe('151° 12\' 33.5" E')
+  })
+
+  it('carries rounded seconds into minutes and degrees', () => {
+    // 10.99999° is 10° 59' 59.964", which rounds up to a whole 11°
+    expect(formatLatitude(10.99999, 'DMS')).toBe('11° 0\' 0.0" N')
+    expect(formatLongitude(-20.4999999, 'DMS')).toBe('20° 30\' 0.0" W')
+  })
+})

@@ -130,6 +130,20 @@ export function clearTleCache() {
   }
 }
 
+const TLE_LINE_PATTERN = /^[12] [\d ]{5}/
+
+// Catalog number (columns 3-7), shared by line 1 and line 2 of the same satellite.
+const catalogNumber = line => line.slice(2, 7).trim()
+
+function isTleBlock(name, tleLine1, tleLine2) {
+  return (
+    !TLE_LINE_PATTERN.test(name) &&
+    tleLine1.startsWith('1 ') &&
+    tleLine2.startsWith('2 ') &&
+    catalogNumber(tleLine1) === catalogNumber(tleLine2)
+  )
+}
+
 // Parses 3-line TLE blocks (name, line 1, line 2), skipping malformed entries.
 export function parseTleText(text) {
   const lines = text
@@ -140,9 +154,8 @@ export function parseTleText(text) {
 
   for (let i = 0; i + 2 < lines.length; ) {
     const [name, tleLine1, tleLine2] = lines.slice(i, i + 3)
-    if (tleLine1.startsWith('1 ') && tleLine2.startsWith('2 ')) {
-      const id = tleLine1.slice(2, 7).trim()
-      parsed.push({ id, name, tleLine1, tleLine2 })
+    if (isTleBlock(name, tleLine1, tleLine2)) {
+      parsed.push({ id: catalogNumber(tleLine1), name, tleLine1, tleLine2 })
       i += 3
     } else {
       i += 1
