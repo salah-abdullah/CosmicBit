@@ -59,7 +59,7 @@
         <!-- Mini globe -->
         <v-col cols="12" lg="7">
           <v-card variant="flat" border rounded="xl" class="globe-card">
-            <CesiumGlobe :selectedSatellite="sat" />
+            <CesiumGlobe :selected-satellite="sat" />
           </v-card>
         </v-col>
 

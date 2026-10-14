@@ -20,7 +20,7 @@ import { orbitPeriodMinutes } from '@/services/stats'
 import { createCatalogLayer } from '@/components/globe/catalogLayer'
 
 const props = defineProps({
-  selectedSatellite: Object,
+  selectedSatellite: { type: Object, default: null },
   // Optional live layer of many satellites: [{ id, name, tleLine1, tleLine2, color }]
   catalog: { type: Array, default: () => [] },
   // Ids of catalog satellites to draw; null draws all of them

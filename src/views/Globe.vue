@@ -3,9 +3,9 @@
     <CesiumGlobe
       ref="globe"
       class="globe-canvas"
-      :selectedSatellite="currentSatellite"
+      :selected-satellite="currentSatellite"
       :catalog="settings.showCatalog ? catalog : []"
-      :visibleIds="visibleIds"
+      :visible-ids="visibleIds"
       @select="selectedId = $event"
       @hover="hover = $event"
     />
@@ -15,7 +15,7 @@
       v-if="hoveredSatellite"
       v-bind="hover"
       :satellite="hoveredSatellite"
-      :isSelected="hoveredSatellite.id === selectedId"
+      :is-selected="hoveredSatellite.id === selectedId"
     />
 
     <!-- Top-left: satellite picker -->
