@@ -35,7 +35,7 @@
             :items="stats.altitudeBands"
             show-values
             :label="t('home.altitudeAria')"
-            color="linear-gradient(180deg, #81c784, #4fc3f7)"
+            :gradient="['#81c784', '#4fc3f7']"
           />
         </PanelCard>
       </v-col>

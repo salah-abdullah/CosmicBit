@@ -1,100 +1,112 @@
 <template>
   <div class="chart" role="img" :aria-label="label">
-    <div
-      v-for="item in items"
-      :key="item.label"
-      class="col"
-      :title="`${item.title ?? item.label}: ${formatCount(item.value)}`"
-    >
-      <div class="plot">
-        <span v-if="showValues" class="val" :style="{ bottom: heightOf(item) }">
-          {{ formatCount(item.value) }}
-        </span>
-        <span class="bar" :style="{ height: heightOf(item), background: color }" />
-      </div>
-      <span class="lbl">{{ item.label }}</span>
-    </div>
+    <Bar :data="chartData" :options="chartOptions" :plugins="[valueLabels]" />
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { Bar } from 'vue-chartjs'
+import '@/plugins/chart'
+import { useChartTheme } from '@/composables/useChartTheme'
 import { formatCount } from '@/utils/format'
 
 const props = defineProps({
   // [{ label, value, title? }]
   items: { type: Array, required: true },
   label: { type: String, default: 'Bar chart' },
-  color: { type: String, default: 'linear-gradient(180deg, #4fc3f7, #7e57c2)' },
+  // Top and bottom color of each bar
+  gradient: { type: Array, default: () => ['#4fc3f7', '#7e57c2'] },
   showValues: { type: Boolean, default: false }
 })
 
-const maxValue = computed(() => Math.max(1, ...props.items.map(item => item.value)))
+const BAR_RADIUS = 6
+const VALUE_LABEL_FONT = '11px sans-serif'
+const VALUE_LABEL_GAP_PX = 4
+const MAX_TICKS = 5
+const MAX_LABEL_TILT_DEG = 45
 
-// A non-zero value always gets a visible sliver
-function heightOf({ value }) {
-  return value === 0 ? '0%' : `${Math.max(3, (value / maxValue.value) * 100)}%`
+const { textColor, gridColor } = useChartTheme()
+
+function barGradient({ chart }) {
+  const area = chart.chartArea
+  const [top, bottom] = props.gradient
+  if (!area) return top // the first pass runs before the chart has a size
+  const fill = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom)
+  fill.addColorStop(0, top)
+  fill.addColorStop(1, bottom)
+  return fill
+}
+
+const chartData = computed(() => ({
+  labels: props.items.map(item => item.label),
+  datasets: [{
+    // An empty bar is left out, so a zero never shows as a sliver
+    data: props.items.map(item => item.value || null),
+    backgroundColor: barGradient,
+    borderRadius: { topLeft: BAR_RADIUS, topRight: BAR_RADIUS },
+    borderSkipped: false,
+    maxBarThickness: 48
+  }]
+}))
+
+const chartOptions = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  // room above the tallest bar for its value label
+  layout: { padding: { top: props.showValues ? 18 : 4 } },
+  scales: {
+    x: {
+      grid: { display: false },
+      border: { color: gridColor },
+      // every category keeps its label; they tilt when they do not fit side by side
+      ticks: { color: textColor.value, maxRotation: MAX_LABEL_TILT_DEG, autoSkip: false, font: { size: 11 } }
+    },
+    y: {
+      beginAtZero: true,
+      grid: { color: gridColor },
+      border: { display: false },
+      ticks: {
+        color: textColor.value,
+        maxTicksLimit: MAX_TICKS,
+        font: { size: 11 },
+        callback: value => formatCount(value)
+      }
+    }
+  },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        title: items => props.items[items[0].dataIndex].title ?? items[0].label,
+        label: item => formatCount(item.parsed.y)
+      }
+    }
+  }
+}))
+
+// Writes each bar's value above it, including 0 for an empty bar
+const valueLabels = {
+  id: 'valueLabels',
+  afterDatasetsDraw(chart) {
+    if (!props.showValues) return
+    const { ctx, scales } = chart
+    ctx.save()
+    ctx.font = VALUE_LABEL_FONT
+    ctx.fillStyle = textColor.value
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    chart.getDatasetMeta(0).data.forEach((bar, index) => {
+      const value = props.items[index]?.value ?? 0
+      ctx.fillText(formatCount(value), bar.x, scales.y.getPixelForValue(value) - VALUE_LABEL_GAP_PX)
+    })
+    ctx.restore()
+  }
 }
 </script>
 
 <style scoped>
 .chart {
-  display: flex;
-  align-items: stretch;
-  gap: 6px;
   height: 190px;
-}
-
-.col {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.plot {
-  position: relative;
-  flex: 1;
-  margin-top: 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), 0.25);
-}
-
-.bar {
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  bottom: 0;
-  border-radius: 6px 6px 0 0;
-  transition: height 0.6s ease, opacity 0.15s;
-}
-
-.col:hover .bar {
-  opacity: 0.8;
-}
-
-.val {
-  position: absolute;
-  left: 0;
-  right: 0;
-  margin-bottom: 3px;
-  text-align: center;
-  font-size: 0.68rem;
-  font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.lbl {
-  text-align: center;
-  font-size: 0.68rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-@media (max-width: 599px) {
-  .chart { gap: 3px; }
-  .lbl { font-size: 0.6rem; }
 }
 </style>

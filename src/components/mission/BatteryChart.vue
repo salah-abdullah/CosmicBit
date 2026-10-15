@@ -6,14 +6,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useTheme } from 'vuetify'
-import { Chart as ChartJS, LinearScale, LineElement, LineController, PointElement, Tooltip } from 'chart.js'
+import { Chart as ChartJS } from 'chart.js'
 import annotationPlugin from 'chartjs-plugin-annotation'
 import { Line } from 'vue-chartjs'
+import '@/plugins/chart'
+import { useChartTheme } from '@/composables/useChartTheme'
 import { sunlitRuns } from '@/services/sun'
 import { formatCount, formatFixed } from '@/utils/format'
 
-ChartJS.register(LineController, LineElement, PointElement, LinearScale, Tooltip, annotationPlugin)
+ChartJS.register(annotationPlugin)
 
 const props = defineProps({
   // From orbitPowerProfile(): { minutes, litFlags, percents }
@@ -25,11 +26,9 @@ const props = defineProps({
 
 const BATTERY_COLOR = '#4fc3f7'
 const SHADOW_FILL = 'rgba(121, 134, 203, 0.22)'
-const GRID_COLOR = 'rgba(128, 128, 128, 0.2)'
 const NOW_COLOR = '#ffd600'
 
-const theme = useTheme()
-const textColor = computed(() => theme.current.value.colors['on-surface'])
+const { textColor, gridColor } = useChartTheme()
 
 const chartData = computed(() => ({
   datasets: [{
@@ -77,13 +76,13 @@ const chartOptions = computed(() => ({
       type: 'linear',
       min: props.profile.minutes[0],
       max: props.profile.minutes.at(-1),
-      grid: { color: GRID_COLOR },
+      grid: { color: gridColor },
       ticks: { color: textColor.value, maxTicksLimit: 8, callback: value => formatCount(Math.round(value)) }
     },
     y: {
       min: 0,
       max: 100,
-      grid: { color: GRID_COLOR },
+      grid: { color: gridColor },
       ticks: { color: textColor.value, stepSize: 25, callback: value => formatFixed(value, 0, ' %') }
     }
   },

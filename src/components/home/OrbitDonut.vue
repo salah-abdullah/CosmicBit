@@ -1,21 +1,12 @@
 <template>
   <div class="donut-wrap">
-    <svg viewBox="0 0 120 120" class="donut" role="img" :aria-label="t('home.orbitClassesAria')">
-      <circle cx="60" cy="60" :r="RADIUS" class="donut-track" />
-      <circle
-        v-for="slice in slices"
-        :key="slice.key"
-        cx="60"
-        cy="60"
-        :r="RADIUS"
-        class="donut-slice"
-        :stroke="slice.color"
-        :stroke-dasharray="`${slice.length} ${CIRCUMFERENCE - slice.length}`"
-        :stroke-dashoffset="-slice.offset"
-      />
-      <text x="60" y="58" text-anchor="middle" class="donut-total">{{ formatCount(total) }}</text>
-      <text x="60" y="72" text-anchor="middle" class="donut-caption">{{ t('common.satellites') }}</text>
-    </svg>
+    <div class="donut" role="img" :aria-label="t('home.orbitClassesAria')">
+      <Doughnut :data="chartData" :options="chartOptions" />
+      <div class="donut-center">
+        <strong class="donut-total">{{ formatCount(total) }}</strong>
+        <span class="donut-caption">{{ t('common.satellites') }}</span>
+      </div>
+    </div>
 
     <ul class="donut-legend">
       <li v-for="slice in slices" :key="slice.key">
@@ -36,6 +27,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Doughnut } from 'vue-chartjs'
+import '@/plugins/chart'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { formatCount, formatFixed } from '@/utils/format'
 
@@ -46,30 +39,46 @@ const props = defineProps({
 
 const { t } = useI18n()
 
-const RADIUS = 46
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+const DONUT_CUTOUT = '70%'
+const SLICE_GAP_PX = 2
+const HOVER_GROW_PX = 4
 
 const total = computed(() =>
   ORBIT_CLASSES.reduce((sum, { key }) => sum + (props.counts[key] ?? 0), 0)
 )
 
-const slices = computed(() => {
-  let offset = 0
-  return ORBIT_CLASSES.map(({ key, color }) => {
+const slices = computed(() =>
+  ORBIT_CLASSES.map(({ key, color }) => {
     const value = props.counts[key] ?? 0
-    const fraction = total.value ? value / total.value : 0
-    const slice = {
-      key,
-      color,
-      value,
-      percent: fraction * 100,
-      length: fraction * CIRCUMFERENCE,
-      offset
-    }
-    offset += slice.length
-    return slice
+    return { key, color, value, percent: total.value ? (value / total.value) * 100 : 0 }
   })
-})
+)
+
+const chartData = computed(() => ({
+  labels: slices.value.map(slice => slice.key),
+  datasets: [{
+    data: slices.value.map(slice => slice.value),
+    backgroundColor: slices.value.map(slice => slice.color),
+    borderWidth: 0,
+    spacing: SLICE_GAP_PX,
+    hoverOffset: HOVER_GROW_PX
+  }]
+}))
+
+const chartOptions = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: DONUT_CUTOUT,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        title: items => `${items[0].label} · ${t(`orbit.${items[0].label}.short`)}`,
+        label: item => `${formatCount(item.parsed)} (${formatFixed(slices.value[item.dataIndex].percent, 1, ' %')})`
+      }
+    }
+  }
+}))
 </script>
 
 <style scoped>
@@ -80,39 +89,31 @@ const slices = computed(() => {
 }
 
 .donut {
+  position: relative;
   width: 112px;
   height: 112px;
   flex: none;
-  transform: rotate(-90deg);
 }
 
-.donut-track {
-  fill: none;
-  stroke: rgba(var(--v-border-color), 0.15);
-  stroke-width: 14;
-}
-
-.donut-slice {
-  fill: none;
-  stroke-width: 14;
-  transition: stroke-dasharray 0.6s ease;
-}
-
-/* text is un-rotated so it stays upright */
-.donut-total,
-.donut-caption {
-  transform: rotate(90deg);
-  transform-origin: 60px 60px;
-  fill: rgb(var(--v-theme-on-surface));
+/* the chart is a canvas, so the total sits on top of its hole */
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1.2;
 }
 
 .donut-total {
-  font-size: 15px;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
 .donut-caption {
-  font-size: 7px;
+  font-size: 0.45rem;
   opacity: 0.7;
 }
 
