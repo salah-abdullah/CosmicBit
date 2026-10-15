@@ -1,3 +1,5 @@
+import { gstime } from 'satellite.js'
+
 // Sun direction and Earth's shadow, used to mark where a satellite is sunlit (charging its
 // batteries from its solar panels) or in eclipse (running on battery power).
 
@@ -6,6 +8,7 @@ const UNIX_EPOCH_JULIAN_DATE = 2440587.5
 const J2000_JULIAN_DATE = 2451545.0
 const MS_PER_DAY = 86400000
 const DEG_TO_RAD = Math.PI / 180
+const MIN_TAN_DECLINATION = 1e-9
 
 // Unit vector from the Earth's centre towards the Sun at `date`, in the Earth-centred inertial
 // frame that satellite.js positions use. Low-precision formula from the Astronomical Almanac
@@ -23,6 +26,27 @@ export function sunDirection(date) {
     y: Math.cos(obliquity) * Math.sin(eclipticLongitude),
     z: Math.sin(obliquity) * Math.sin(eclipticLongitude)
   }
+}
+
+// Point on the Earth's surface that has the Sun straight overhead, in degrees.
+export function subsolarPoint(date) {
+  const sun = sunDirection(date)
+  const rightAscension = Math.atan2(sun.y, sun.x)
+  const longitude = (rightAscension - gstime(date)) / DEG_TO_RAD
+  return {
+    lat: Math.asin(sun.z) / DEG_TO_RAD,
+    lon: ((((longitude + 180) % 360) + 360) % 360) - 180
+  }
+}
+
+// Latitude of the day/night boundary (the terminator) at `lonDegrees`, given the subsolar
+// point. Where the Sun is exactly over the equator the boundary is a meridian, and the
+// result is ±90° depending on the side.
+export function terminatorLatitude(lonDegrees, subsolar) {
+  const hourAngle = (lonDegrees - subsolar.lon) * DEG_TO_RAD
+  const tanDeclination = Math.tan(subsolar.lat * DEG_TO_RAD)
+  const safeTan = Math.abs(tanDeclination) < MIN_TAN_DECLINATION ? MIN_TAN_DECLINATION : tanDeclination
+  return Math.atan(-Math.cos(hourAngle) / safeTan) / DEG_TO_RAD
 }
 
 // Cylindrical shadow model: a satellite (inertial position in km) is in eclipse when it is

@@ -109,6 +109,28 @@ export default {
     oldestLaunch: 'Lancement le plus ancien',
     newestLaunch: 'Lancement le plus récent'
   },
+  power: {
+    title: 'Énergie et batterie',
+    subtitle: 'Batterie simulée sur l’orbite précédente, l’actuelle et la suivante',
+    chartAria: 'Niveau de batterie simulé sur trois orbites ; les zones grisées sont l’ombre de la Terre',
+    axisNote: 'Minutes à partir de maintenant. Zones grisées : dans l’ombre de la Terre.',
+    battery: 'Batterie maintenant',
+    state: 'État',
+    states: {
+      charging: 'En charge',
+      full: 'Pleine',
+      discharging: 'En décharge'
+    },
+    untilShadow: 'Avant l’ombre',
+    untilSunlight: 'Avant le soleil',
+    lowest: 'Niveau minimal',
+    sunlitShare: 'Au soleil',
+    capacityWh: 'Batterie',
+    loadW: 'Consommation',
+    solarW: 'Panneaux solaires',
+    assumptions: 'Simulation : les moments où le satellite est au soleil ou à l’ombre sont calculés à partir de son orbite ; la taille de la batterie, la consommation et la puissance des panneaux sont des hypothèses modifiables.',
+    empty: 'Sélectionnez un satellite pour voir son bilan énergétique simulé.'
+  },
   mission: {
     watchlist: 'Liste de suivi',
     watchCount: '{count} satellites suivis sur {max}',
@@ -123,7 +145,9 @@ export default {
     selectHint: 'Choisissez un satellite dans la liste de suivi',
     viewEmpty: 'Ajoutez des satellites à la liste de suivi pour voir ici leur position en direct, leur trace au sol et leur orbite.',
     groundTrack: 'Trace au sol de {name}',
-    mapLegend: 'Légende de la carte'
+    mapLegend: 'Légende de la carte',
+    night: 'Nuit',
+    sun: 'Le Soleil est au zénith ici'
   },
   globe: {
     satellite: 'Satellite',

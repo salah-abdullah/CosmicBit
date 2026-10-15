@@ -109,6 +109,28 @@ export default {
     oldestLaunch: 'Lanzamiento más antiguo',
     newestLaunch: 'Lanzamiento más reciente'
   },
+  power: {
+    title: 'Energía y batería',
+    subtitle: 'Batería simulada durante la órbita anterior, la actual y la siguiente',
+    chartAria: 'Nivel de batería simulado durante tres órbitas; las zonas sombreadas son la sombra de la Tierra',
+    axisNote: 'Minutos desde ahora. Zonas sombreadas: en la sombra de la Tierra.',
+    battery: 'Batería ahora',
+    state: 'Estado',
+    states: {
+      charging: 'Cargando',
+      full: 'Llena',
+      discharging: 'Descargando'
+    },
+    untilShadow: 'Hasta la sombra',
+    untilSunlight: 'Hasta la luz solar',
+    lowest: 'Nivel mínimo',
+    sunlitShare: 'Al sol',
+    capacityWh: 'Batería',
+    loadW: 'Consumo',
+    solarW: 'Paneles solares',
+    assumptions: 'Simulación: cuándo está el satélite al sol o en la sombra se calcula a partir de su órbita; el tamaño de la batería, el consumo y la potencia de los paneles son supuestos que puedes cambiar.',
+    empty: 'Selecciona un satélite para ver su presupuesto de energía simulado.'
+  },
   mission: {
     watchlist: 'Lista de seguimiento',
     watchCount: '{count} de {max} satélites en seguimiento',
@@ -123,7 +145,9 @@ export default {
     selectHint: 'Elige un satélite de la lista de seguimiento',
     viewEmpty: 'Añade satélites a la lista de seguimiento para ver aquí su posición en vivo, su traza en tierra y su órbita.',
     groundTrack: 'Traza en tierra de {name}',
-    mapLegend: 'Leyenda del mapa'
+    mapLegend: 'Leyenda del mapa',
+    night: 'Noche',
+    sun: 'El Sol está en el cénit aquí'
   },
   globe: {
     satellite: 'Satélite',

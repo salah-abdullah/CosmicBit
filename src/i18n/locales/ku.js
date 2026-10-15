@@ -109,6 +109,28 @@ export default {
     oldestLaunch: 'Avêtina herî kevn',
     newestLaunch: 'Avêtina herî nû'
   },
+  power: {
+    title: 'Enerjî û batarî',
+    subtitle: 'Bataryaya simulekirî di orbîta berê, ya niha û ya bê de',
+    chartAria: 'Asta bataryaya simulekirî di sê orbîtan de; deverên sîkirî siya Erdê ne',
+    axisNote: 'Deqe ji niha ve. Deverên sîkirî: di siya Erdê de.',
+    battery: 'Batarî niha',
+    state: 'Rewş',
+    states: {
+      charging: 'Tê barkirin',
+      full: 'Tijî',
+      discharging: 'Vala dibe'
+    },
+    untilShadow: 'Heta siyê',
+    untilSunlight: 'Heta ronahiya rojê',
+    lowest: 'Asta herî nizm',
+    sunlitShare: 'Di ronahiya rojê de',
+    capacityWh: 'Batarî',
+    loadW: 'Bikaranîn',
+    solarW: 'Panelên rojê',
+    assumptions: 'Simulasyon: ka satelît kengî di ronahiya rojê de ye û kengî di siyê de ye ji orbîta wî tê hesabkirin; mezinahiya bataryayê, bikaranîn û hêza panelan texmîn in û hûn dikarin biguherînin.',
+    empty: 'Satelîtekê hilbijêrin da ku budceya wê ya enerjiyê ya simulekirî bibînin.'
+  },
   mission: {
     watchlist: 'Lîsteya şopandinê',
     watchCount: '{count} ji {max} satelîtan tên şopandin',
@@ -123,7 +145,9 @@ export default {
     selectHint: 'Ji lîsteya şopandinê satelîtekê hilbijêre',
     viewEmpty: 'Satelîtan li lîsteya şopandinê zêde bike da ku li vir cihê wan ê zindî, şopa wan a li erdê û orbîta wan bibînî.',
     groundTrack: 'Şopa li erdê ya {name}',
-    mapLegend: 'Rêbera nexşeyê'
+    mapLegend: 'Rêbera nexşeyê',
+    night: 'Şev',
+    sun: 'Roj li vir li serê mirov e'
   },
   globe: {
     satellite: 'Satelît',

@@ -15,13 +15,15 @@
         />
       </v-col>
 
-      <v-col cols="12" lg="8">
+      <v-col cols="12" lg="8" class="d-flex flex-column ga-3">
         <MissionViewPanel
+          class="h-auto"
           :satellite="selected"
           :fleet="fleetDots"
           :is-loading="isLoading"
           @select="selectedId = $event"
         />
+        <PowerPanel class="h-auto" :satellite="selected" :is-loading="isLoading" />
       </v-col>
     </v-row>
   </v-container>
@@ -32,6 +34,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WatchlistPanel from '@/components/mission/WatchlistPanel.vue'
 import MissionViewPanel from '@/components/mission/MissionViewPanel.vue'
+import PowerPanel from '@/components/mission/PowerPanel.vue'
 import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 import { useLiveFleet } from '@/composables/useLiveFleet'
 import { useWatchlist } from '@/composables/useWatchlist'

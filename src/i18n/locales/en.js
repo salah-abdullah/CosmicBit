@@ -109,6 +109,28 @@ export default {
     oldestLaunch: 'Oldest launch',
     newestLaunch: 'Newest launch'
   },
+  power: {
+    title: 'Power and battery',
+    subtitle: 'Simulated battery over the previous, current and next orbit',
+    chartAria: 'Simulated battery level over three orbits; shaded areas are Earth\'s shadow',
+    axisNote: 'Minutes from now. Shaded areas: in Earth\'s shadow.',
+    battery: 'Battery now',
+    state: 'State',
+    states: {
+      charging: 'Charging',
+      full: 'Full',
+      discharging: 'Discharging'
+    },
+    untilShadow: 'Until shadow',
+    untilSunlight: 'Until sunlight',
+    lowest: 'Lowest level',
+    sunlitShare: 'In sunlight',
+    capacityWh: 'Battery',
+    loadW: 'Load',
+    solarW: 'Solar panels',
+    assumptions: 'Simulation: when the satellite is sunlit and when it is in shadow is calculated from its orbit; battery size, load and panel power are assumptions you can change.',
+    empty: 'Select a satellite to see its simulated power budget.'
+  },
   mission: {
     watchlist: 'Watchlist',
     watchCount: '{count} of {max} satellites under watch',
@@ -123,7 +145,9 @@ export default {
     selectHint: 'Select a satellite from the watchlist',
     viewEmpty: 'Add satellites to the watchlist to see their live position, ground track and orbit here.',
     groundTrack: 'Ground track of {name}',
-    mapLegend: 'Map legend'
+    mapLegend: 'Map legend',
+    night: 'Night',
+    sun: 'Sun is overhead here'
   },
   globe: {
     satellite: 'Satellite',

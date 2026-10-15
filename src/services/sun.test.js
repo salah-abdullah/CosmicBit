@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as satellite from 'satellite.js'
-import { isInEarthShadow, isSunlit, sunDirection, sunlitRuns } from './sun'
+import { isInEarthShadow, isSunlit, subsolarPoint, sunDirection, sunlitRuns, terminatorLatitude } from './sun'
 import { ISS } from '@/test/fixtures'
 
 const MARCH_EQUINOX_2024 = new Date('2024-03-20T03:06:00Z')
@@ -25,6 +25,55 @@ describe('sunDirection', () => {
   it('returns a unit vector', () => {
     const { x, y, z } = sunDirection(new Date('2026-10-14T12:00:00Z'))
     expect(Math.hypot(x, y, z)).toBeCloseTo(1, 10)
+  })
+})
+
+describe('subsolarPoint', () => {
+  it('is on the equator at the March equinox', () => {
+    expect(Math.abs(subsolarPoint(MARCH_EQUINOX_2024).lat)).toBeLessThan(0.3)
+  })
+
+  it('reaches the Tropic of Cancer at the June solstice', () => {
+    expect(subsolarPoint(JUNE_SOLSTICE_2024).lat).toBeCloseTo(23.44, 1)
+  })
+
+  it('is near the Greenwich meridian at noon UTC (within the equation of time)', () => {
+    const { lon } = subsolarPoint(new Date('2024-03-20T12:00:00Z'))
+    expect(Math.abs(lon)).toBeLessThan(3)
+  })
+
+  it('moves west by 15° per hour', () => {
+    const before = subsolarPoint(new Date('2024-06-20T10:00:00Z')).lon
+    const after = subsolarPoint(new Date('2024-06-20T11:00:00Z')).lon
+    expect(before - after).toBeCloseTo(15, 0)
+  })
+
+  it('keeps the longitude within ±180°', () => {
+    const { lon } = subsolarPoint(new Date('2024-06-20T00:00:00Z'))
+    expect(lon).toBeGreaterThanOrEqual(-180)
+    expect(lon).toBeLessThanOrEqual(180)
+  })
+})
+
+describe('terminatorLatitude', () => {
+  const subsolar = { lat: 20, lon: 40 }
+
+  it('crosses the equator 90° either side of the subsolar longitude', () => {
+    expect(terminatorLatitude(130, subsolar)).toBeCloseTo(0, 6)
+    expect(terminatorLatitude(-50, subsolar)).toBeCloseTo(0, 6)
+  })
+
+  it('reaches 90° minus the declination on the night side', () => {
+    expect(terminatorLatitude(-140, subsolar)).toBeCloseTo(70, 6)
+  })
+
+  it('reaches the opposite pole region on the day side', () => {
+    expect(terminatorLatitude(40, subsolar)).toBeCloseTo(-70, 6)
+  })
+
+  it('becomes a meridian when the Sun is over the equator', () => {
+    expect(terminatorLatitude(0, { lat: 0, lon: 90 })).toBeCloseTo(0, 3)
+    expect(Math.abs(terminatorLatitude(80, { lat: 0, lon: 90 }))).toBeCloseTo(90, 3)
   })
 })
 

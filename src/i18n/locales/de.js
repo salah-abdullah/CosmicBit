@@ -109,6 +109,28 @@ export default {
     oldestLaunch: 'Ältester Start',
     newestLaunch: 'Neuester Start'
   },
+  power: {
+    title: 'Energie und Batterie',
+    subtitle: 'Simulierte Batterie über den vorherigen, aktuellen und nächsten Umlauf',
+    chartAria: 'Simulierter Batteriestand über drei Umläufe; schattierte Bereiche sind der Erdschatten',
+    axisNote: 'Minuten ab jetzt. Schattierte Bereiche: im Erdschatten.',
+    battery: 'Batterie jetzt',
+    state: 'Zustand',
+    states: {
+      charging: 'Lädt',
+      full: 'Voll',
+      discharging: 'Entlädt'
+    },
+    untilShadow: 'Bis zum Schatten',
+    untilSunlight: 'Bis zum Sonnenlicht',
+    lowest: 'Tiefster Stand',
+    sunlitShare: 'Im Sonnenlicht',
+    capacityWh: 'Batterie',
+    loadW: 'Verbrauch',
+    solarW: 'Solarzellen',
+    assumptions: 'Simulation: Wann der Satellit im Sonnenlicht oder im Schatten ist, wird aus seiner Bahn berechnet; Batteriegröße, Verbrauch und Solarleistung sind Annahmen, die Sie ändern können.',
+    empty: 'Wählen Sie einen Satelliten, um sein simuliertes Energiebudget zu sehen.'
+  },
   mission: {
     watchlist: 'Beobachtungsliste',
     watchCount: '{count} von {max} Satelliten unter Beobachtung',
@@ -123,7 +145,9 @@ export default {
     selectHint: 'Wähle einen Satelliten aus der Beobachtungsliste',
     viewEmpty: 'Füge Satelliten zur Beobachtungsliste hinzu, um hier Live-Position, Bodenspur und Umlauf zu sehen.',
     groundTrack: 'Bodenspur von {name}',
-    mapLegend: 'Kartenlegende'
+    mapLegend: 'Kartenlegende',
+    night: 'Nacht',
+    sun: 'Hier steht die Sonne im Zenit'
   },
   globe: {
     satellite: 'Satellit',

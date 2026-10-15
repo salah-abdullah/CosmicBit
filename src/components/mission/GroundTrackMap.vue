@@ -10,6 +10,18 @@
         width="256"
         height="256"
       />
+      <!-- Night side: everything beyond the terminator, softened with a blur -->
+      <defs>
+        <filter id="night-blur" x="-5%" y="-5%" width="110%" height="110%">
+          <feGaussianBlur :stdDeviation="NIGHT_BLUR" />
+        </filter>
+      </defs>
+      <path :d="nightPath" class="night" filter="url(#night-blur)" />
+      <g v-if="sunDot" :transform="`translate(${sunDot.x} ${sunDot.y})`" class="sun">
+        <title>{{ t('mission.sun') }}</title>
+        <circle r="9" class="sun-glow" />
+        <circle r="4.5" class="sun-core" />
+      </g>
       <!-- One orbit, drawn as short pieces so each can fade: the ends dissolve instead of stopping -->
       <path
         v-for="(piece, index) in pieces"
@@ -39,8 +51,8 @@
         <circle r="4" class="fleet-core" />
       </g>
       <g v-if="marker" :transform="`translate(${marker.x} ${marker.y})`">
-        <circle r="14" class="marker-pulse" />
-        <circle r="5" class="marker-dot" />
+        <circle r="8" class="marker-pulse" />
+        <circle r="3" class="marker-dot" />
       </g>
     </svg>
 
@@ -53,13 +65,18 @@
         <span class="legend-dot" />
         {{ t('passes.now') }}
       </li>
+      <li>
+        <span class="legend-night" />
+        {{ t('mission.night') }}
+      </li>
     </ul>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { subsolarPoint, terminatorLatitude } from '@/services/sun'
 
 const props = defineProps({
   // [lat, lon, t] samples in degrees, t from -1 (past) through 0 (now) to 1 (future)
@@ -85,6 +102,13 @@ const HALO_OPACITY = 0.45
 const PASS_EDGE = 0.5 // the current orbit runs from half an orbit ago to half an orbit ahead
 const TRACK_END = 1.5 // the track spans ±1.5 orbits
 const FADE_SPAN = 0.3 // orbits over which each outer end fades out
+// The terminator moves a quarter of a degree per minute, so a slow refresh is plenty
+const NIGHT_REFRESH_MS = 30000
+const NIGHT_BLUR = 3
+// The night polygon is drawn past the map edges so the blur does not fade out at the sides
+const NIGHT_LON_FROM = -200
+const NIGHT_LON_TO = 200
+const NIGHT_LON_STEP = 4
 // Same colors as the globe: grey previous orbit, yellow current, green next
 const PASSES = [
   { key: 'past', labelKey: 'passes.previous', color: '#b0bec5', opacity: 0.85 },
@@ -163,6 +187,36 @@ const pieces = computed(() => {
   return result
 })
 
+const nowMs = ref(Date.now())
+let nightTimer = null
+
+onMounted(() => {
+  nightTimer = setInterval(() => { nowMs.value = Date.now() }, NIGHT_REFRESH_MS)
+})
+onBeforeUnmount(() => clearInterval(nightTimer))
+
+const subsolar = computed(() => subsolarPoint(new Date(nowMs.value)))
+const sunDot = computed(() => project(subsolar.value.lat, subsolar.value.lon))
+
+// The terminator from west to east, closed along the pole that is in darkness.
+const nightPath = computed(() => {
+  const sun = subsolar.value
+  const darkPoleLat = sun.lat >= 0 ? -MAX_MERCATOR_LAT : MAX_MERCATOR_LAT
+  const edge = []
+  for (let lon = NIGHT_LON_FROM; lon <= NIGHT_LON_TO; lon += NIGHT_LON_STEP) {
+    edge.push(project(terminatorLatitude(lon, sun), lon))
+  }
+  const poleY = project(darkPoleLat, 0).y
+  const first = edge[0]
+  const last = edge.at(-1)
+  return [
+    ...edge.map((p, index) => point(p, index === 0 ? 'M' : 'L')),
+    point({ x: last.x, y: poleY }, 'L'),
+    point({ x: first.x, y: poleY }, 'L'),
+    'Z'
+  ].join(' ')
+})
+
 const fleetDots = computed(() =>
   props.fleet.map(({ id, label, lat, lon }) => ({ id, label, ...project(lat, lon) }))
 )
@@ -185,6 +239,21 @@ svg {
   width: 100%;
   height: auto;
   display: block;
+}
+
+.night {
+  fill: #050a1e;
+  fill-opacity: 0.55;
+}
+
+.sun-glow {
+  fill: rgba(255, 214, 0, 0.35);
+}
+
+.sun-core {
+  fill: #ffd600;
+  stroke: #fff;
+  stroke-width: 1;
 }
 
 .track-halo,
@@ -240,6 +309,14 @@ svg {
   border: 1.5px solid #fff;
 }
 
+.legend-night {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #050a1e;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
 .fleet-dot {
   cursor: pointer;
 }
@@ -262,18 +339,20 @@ svg {
 .marker-dot {
   fill: #ff5252;
   stroke: #fff;
-  stroke-width: 2;
+  stroke-width: 1.5;
 }
 
 .marker-pulse {
   fill: rgba(255, 82, 82, 0.35);
   animation: pulse 2s ease-out infinite;
+  /* scale around the circle's own centre, not the centre of the whole map */
+  transform-box: fill-box;
   transform-origin: center;
 }
 
 @keyframes pulse {
   from { transform: scale(0.4); opacity: 1; }
-  to { transform: scale(1.4); opacity: 0; }
+  to { transform: scale(1.2); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
