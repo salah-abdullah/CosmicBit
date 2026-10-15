@@ -60,6 +60,7 @@ export default {
     previous: 'Vorheriger Umlauf',
     current: 'Aktueller Umlauf',
     next: 'Nächster Umlauf',
+    shadow: 'Im Erdschatten',
     now: 'Jetzt',
     legend: 'Legende der Umläufe'
   },
@@ -138,6 +139,7 @@ export default {
     resetView: 'Ansicht zurücksetzen',
     focus: 'Auf Satellit zentrieren',
     toggleOrbit: 'Umlaufbahn ein/aus',
+    toggleSunlight: 'Sonnenlicht und Schatten ein/aus',
     toggleLabel: 'Satellitenname ein/aus',
     selected: 'Ausgewählt',
     clickToSelect: 'Zum Auswählen klicken'
@@ -302,6 +304,8 @@ export default {
     orbitStyleDesc: 'Vorher, jetzt & danach zeigt den vorherigen Umlauf (grau), den aktuellen (Bahnfarbe) und den nächsten (grün). Geschlossene Bahn zeigt eine einzelne Schleife, wie aus dem All gesehen.',
     orbitPasses: 'Vorher, jetzt & danach',
     orbitRing: 'Geschlossene Bahn',
+    sunlight: 'Sonnenlicht und Schatten',
+    sunlightDesc: 'Markiert die Teile der Bahn, auf denen der Satellit im Erdschatten liegt und statt mit seinen Solarzellen mit Batteriestrom arbeitet.',
     pointSize: 'Satellitengröße',
     pointSizeDesc: 'Größe des Satellitenpunkts.',
     label: 'Satellitenname',

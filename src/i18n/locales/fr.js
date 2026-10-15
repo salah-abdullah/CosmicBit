@@ -60,6 +60,7 @@ export default {
     previous: 'Orbite précédente',
     current: 'Orbite actuelle',
     next: 'Orbite suivante',
+    shadow: 'Dans l’ombre de la Terre',
     now: 'Maintenant',
     legend: 'Légende des orbites'
   },
@@ -138,6 +139,7 @@ export default {
     resetView: 'Réinitialiser la vue',
     focus: 'Centrer sur le satellite',
     toggleOrbit: 'Afficher ou masquer l’orbite',
+    toggleSunlight: 'Afficher ou masquer soleil et ombre',
     toggleLabel: 'Afficher ou masquer le nom',
     selected: 'Sélectionné',
     clickToSelect: 'Cliquez pour choisir'
@@ -302,6 +304,8 @@ export default {
     orbitStyleDesc: 'Précédente, actuelle et suivante affiche l’orbite précédente (gris), l’actuelle (couleur de l’orbite) et la suivante (vert). Orbite fermée affiche une seule boucle vue depuis l’espace.',
     orbitPasses: 'Précédente, actuelle et suivante',
     orbitRing: 'Orbite fermée',
+    sunlight: 'Soleil et ombre',
+    sunlightDesc: 'Marque les parties de l’orbite où le satellite est dans l’ombre de la Terre et fonctionne sur batterie au lieu de ses panneaux solaires.',
     pointSize: 'Taille du satellite',
     pointSizeDesc: 'Taille du point du satellite.',
     label: 'Nom du satellite',

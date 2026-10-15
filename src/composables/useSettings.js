@@ -24,6 +24,8 @@ export const defaultSettings = {
   orbitWidth: 4,
   // 'passes': previous, current and next orbit over the ground; 'ring': the closed orbit as seen from space
   orbitStyle: 'passes',
+  // Colour the parts of the orbit where the satellite is in Earth's shadow
+  showSunlight: true,
   // Globe page: draw every satellite in the catalog as a point
   showCatalog: true,
   pointSize: 14,

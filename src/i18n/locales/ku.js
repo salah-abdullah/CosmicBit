@@ -60,6 +60,7 @@ export default {
     previous: 'Orbîta berê',
     current: 'Orbîta niha',
     next: 'Orbîta bê',
+    shadow: 'Di siya Erdê de',
     now: 'Niha',
     legend: 'Rêbera orbîtan'
   },
@@ -138,6 +139,7 @@ export default {
     resetView: 'Dîmenê ji nû ve saz bike',
     focus: 'Li ser satelîtê bisekine',
     toggleOrbit: 'Xeta orbîtê veke/bigire',
+    toggleSunlight: 'Ronahiya rojê û sî veke/bigire',
     toggleLabel: 'Navê satelîtê veke/bigire',
     selected: 'Hilbijartî',
     clickToSelect: 'Ji bo hilbijartinê bitikîne'
@@ -302,6 +304,8 @@ export default {
     orbitStyleDesc: 'Berê, niha û bê orbîta berê (gewr), ya niha (rengê orbîtê) û ya bê (kesk) nîşan dide. Orbîta girtî xelekeke tenê nîşan dide, wek ku ji fezayê tê dîtin.',
     orbitPasses: 'Berê, niha û bê',
     orbitRing: 'Orbîta girtî',
+    sunlight: 'Ronahiya rojê û sî',
+    sunlightDesc: 'Beşên orbîtê yên ku satelît di siya Erdê de ye û li şûna panelên xwe yên rojê bi bataryayê dixebite nîşan dide.',
     pointSize: 'Mezinahiya satelîtê',
     pointSizeDesc: 'Mezinahiya xala satelîtê.',
     label: 'Navê satelîtê',

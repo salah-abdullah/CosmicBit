@@ -3,9 +3,12 @@
     <div ref="container" class="cesium-container"></div>
 
     <ul v-if="showLegend" class="orbit-legend" :aria-label="t('passes.legend')">
-      <li><span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}</li>
+      <li v-if="!isRing"><span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}</li>
       <li><span class="legend-line" :style="{ '--c': currentOrbitCss }" /> {{ t('passes.current') }}</li>
-      <li><span class="legend-line dashed" style="--c: #69f0ae" /> {{ t('passes.next') }}</li>
+      <li v-if="!isRing"><span class="legend-line dashed" style="--c: #69f0ae" /> {{ t('passes.next') }}</li>
+      <li v-if="settings.showSunlight">
+        <span class="legend-line" :style="{ '--c': SHADOW_CSS }" /> {{ t('passes.shadow') }}
+      </li>
     </ul>
   </div>
 </template>
@@ -18,6 +21,7 @@ import { useI18n } from 'vue-i18n'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { useSettings } from '@/composables/useSettings'
 import { orbitPeriodMinutes } from '@/services/stats'
+import { isSunlit, sunlitRuns } from '@/services/sun'
 import { createCatalogLayer } from '@/components/globe/catalogLayer'
 
 const props = defineProps({
@@ -50,6 +54,13 @@ const PASS_COLORS = {
   past: Cesium.Color.fromCssColorString('#b0bec5'),
   next: Cesium.Color.fromCssColorString('#69f0ae')
 }
+// Orbit parts in Earth's shadow, where the satellite runs on battery power
+const SHADOW_CSS = '#7986cb'
+const SHADOW_COLOR = Cesium.Color.fromCssColorString(SHADOW_CSS)
+// Each orbit line is drawn as sunlit and shadow pieces. One revolution has at most two
+// of each kind; the third slot is a spare. Unused slots get an empty line, which Cesium skips.
+const PIECE_SLOTS = 3
+const EMPTY_LINE = []
 // Earth turns ~0.004° per second, so re-rotating the ring once per simulated second is plenty
 const RING_REFRESH_MS = 1000
 
@@ -57,7 +68,7 @@ const container = ref(null)
 // shallowRef: Cesium objects must not be wrapped in Vue reactive proxies
 const viewer = shallowRef(null)
 let lastEmitAt = 0
-let orbitEntities = [] // [{ entity, pass }]
+let orbitEntities = [] // [{ entity, pass, isLit }]
 let catalogLayer = null
 let hoverHandler = null
 let hoverFrame = null
@@ -124,8 +135,9 @@ const SCENE_MORPHS = {
   Columbus: (scene) => scene.morphToColumbusView(0)
 }
 
+const isRing = computed(() => settings.orbitStyle === 'ring')
 const showLegend = computed(() =>
-  Boolean(props.selectedSatellite) && settings.showOrbits && settings.orbitStyle !== 'ring'
+  Boolean(props.selectedSatellite) && settings.showOrbits && (!isRing.value || settings.showSunlight)
 )
 const currentOrbitCss = computed(() => orbitColor().toCssColorString())
 
@@ -153,10 +165,10 @@ function applySceneMode() {
 }
 
 function applySatelliteStyle() {
-  for (const { entity, pass } of orbitEntities) {
+  for (const { entity, pass, isLit } of orbitEntities) {
     entity.show = settings.showOrbits
     entity.polyline.width = orbitWidthFor(pass)
-    entity.polyline.material = orbitMaterial(pass)
+    entity.polyline.material = orbitMaterial(pass, isLit)
   }
   if (satelliteEntity) {
     satelliteEntity.point.pixelSize = settings.pointSize
@@ -178,17 +190,41 @@ function toCartesian(ecfKm) {
   return new Cesium.Cartesian3(ecfKm.x * KM_TO_M, ecfKm.y * KM_TO_M, ecfKm.z * KM_TO_M)
 }
 
-// Earth-fixed positions from `fromPeriods` to `toPeriods` orbits around `centreMs`.
-function passPositions(satrec, centreMs, periodMs, fromPeriods, toPeriods) {
+// Splits a sampled line into { sunlit: [positions...], shadow: [positions...] } pieces.
+// With the sunlight setting off the whole line counts as sunlit.
+function splitBySunlight(positions, litFlags) {
+  if (!settings.showSunlight) return { sunlit: [positions], shadow: [] }
+  const pieces = { sunlit: [], shadow: [] }
+  for (const { isSunlit: isLit, start, end } of sunlitRuns(litFlags)) {
+    pieces[isLit ? 'sunlit' : 'shadow'].push(positions.slice(start, end + 1))
+  }
+  return pieces
+}
+
+// One position property per piece slot, read from `piecesAt(time)`.
+function pieceProperties(piecesAt) {
+  return Object.fromEntries(['sunlit', 'shadow'].map(kind => [
+    kind,
+    Array.from({ length: PIECE_SLOTS }, (_, slot) =>
+      new Cesium.CallbackProperty(time => piecesAt(time)[kind][slot] ?? EMPTY_LINE, false)
+    )
+  ]))
+}
+
+// Earth-fixed pieces from `fromPeriods` to `toPeriods` orbits around `centreMs`.
+function passPieces(satrec, centreMs, periodMs, fromPeriods, toPeriods) {
   const positions = []
+  const litFlags = []
   const steps = Math.round((toPeriods - fromPeriods) * PASS_SAMPLES_PER_ORBIT)
   for (let i = 0; i <= steps; i++) {
     const date = new Date(centreMs + (fromPeriods + i / PASS_SAMPLES_PER_ORBIT) * periodMs)
     const position = satellite.propagate(satrec, date)?.position
     const cartesian = position && toCartesian(satellite.eciToEcf(position, satellite.gstime(date)))
-    if (cartesian) positions.push(cartesian)
+    if (!cartesian) continue
+    positions.push(cartesian)
+    litFlags.push(isSunlit(position, date))
   }
-  return positions
+  return splitBySunlight(positions, litFlags)
 }
 
 // The previous, current and next orbit as paths over the Earth. Each one lands further
@@ -207,14 +243,14 @@ function orbitPassPositions(satrec) {
     if (centreMs === null || Math.abs(nowMs - centreMs) > periodMs * PASS_RECENTRE_SHARE) {
       centreMs = nowMs
       passes = Object.fromEntries(
-        ORBIT_PASSES.map(({ key, from, to }) => [key, passPositions(satrec, nowMs, periodMs, from, to)])
+        ORBIT_PASSES.map(({ key, from, to }) => [key, passPieces(satrec, nowMs, periodMs, from, to)])
       )
     }
     return passes
   }
 
   return Object.fromEntries(
-    ORBIT_PASSES.map(({ key }) => [key, new Cesium.CallbackProperty(time => passesAt(time)[key], false)])
+    ORBIT_PASSES.map(({ key }) => [key, pieceProperties(time => passesAt(time)[key])])
   )
 }
 
@@ -225,22 +261,24 @@ function orbitRingPositions(satrec) {
   const periodMin = orbitPeriodMinutes(satrec)
   if (!periodMin) return null
 
-  let ring = []
+  let ring = [] // [{ eci, isLit }]
   let ringEpochMs = null
   let cachedAtMs = null
-  let cached = []
+  let cached = null
 
   function sampleRing(epochMs) {
     ring = []
     for (let i = 0; i < RING_SAMPLES; i++) {
       const date = new Date(epochMs + (i / RING_SAMPLES) * periodMin * MS_PER_MINUTE)
       const position = satellite.propagate(satrec, date)?.position
-      if (position && [position.x, position.y, position.z].every(Number.isFinite)) ring.push(position)
+      if (position && [position.x, position.y, position.z].every(Number.isFinite)) {
+        ring.push({ eci: position, isLit: isSunlit(position, date) })
+      }
     }
     ringEpochMs = epochMs
   }
 
-  return new Cesium.CallbackProperty((time) => {
+  return pieceProperties((time) => {
     const date = Cesium.JulianDate.toDate(time)
     const nowMs = date.getTime()
     // Drag and Earth's oblateness slowly shift the orbit, so resample about once per revolution
@@ -251,19 +289,24 @@ function orbitRingPositions(satrec) {
     if (cachedAtMs !== null && Math.abs(nowMs - cachedAtMs) < RING_REFRESH_MS) return cached
 
     const gmst = satellite.gstime(date)
-    const positions = ring.map(eci => toCartesian(satellite.eciToEcf(eci, gmst))).filter(Boolean)
-    if (positions.length > 1) positions.push(positions[0]) // close the loop
+    const points = ring
+      .map(({ eci, isLit }) => ({ cartesian: toCartesian(satellite.eciToEcf(eci, gmst)), isLit }))
+      .filter(point => point.cartesian)
+    if (points.length > 1) points.push(points[0]) // close the loop
     cachedAtMs = nowMs
-    cached = positions
+    cached = splitBySunlight(points.map(point => point.cartesian), points.map(point => point.isLit))
     return cached
-  }, false)
+  })
 }
 
 // Past and next orbits are thinner and dashed so the current one stands out.
-function orbitMaterial(pass) {
-  if (pass === 'current') return orbitColor().withAlpha(0.95)
+// Pieces in Earth's shadow keep the pass style but switch to the shadow colour.
+function orbitMaterial(pass, isLit = true) {
+  const passColor = pass === 'current' ? orbitColor() : PASS_COLORS[pass]
+  const color = isLit ? passColor : SHADOW_COLOR
+  if (pass === 'current') return color.withAlpha(0.95)
   return new Cesium.PolylineDashMaterialProperty({
-    color: PASS_COLORS[pass].withAlpha(0.85),
+    color: color.withAlpha(0.85),
     dashLength: 16
   })
 }
@@ -272,14 +315,14 @@ function orbitWidthFor(pass) {
   return pass === 'current' ? settings.orbitWidth : Math.max(1, settings.orbitWidth - 1)
 }
 
-function addOrbitEntity(name, positions, pass) {
+function addOrbitEntity(name, positions, pass, isLit) {
   const entity = viewer.value.entities.add({
     name,
     show: settings.showOrbits,
     polyline: {
       positions,
       width: orbitWidthFor(pass),
-      material: orbitMaterial(pass),
+      material: orbitMaterial(pass, isLit),
       // the part hidden behind the Earth stays faintly visible
       depthFailMaterial: new Cesium.PolylineDashMaterialProperty({
         color: Cesium.Color.WHITE.withAlpha(0.25)
@@ -287,7 +330,13 @@ function addOrbitEntity(name, positions, pass) {
       clampToGround: false
     }
   })
-  orbitEntities.push({ entity, pass })
+  orbitEntities.push({ entity, pass, isLit })
+}
+
+// `pieces` comes from pieceProperties: { sunlit: [property...], shadow: [property...] }
+function addOrbitPieces(name, pieces, pass) {
+  pieces.sunlit.forEach(positions => addOrbitEntity(name, positions, pass, true))
+  pieces.shadow.forEach(positions => addOrbitEntity(`${name} in shadow`, positions, pass, false))
 }
 
 //draw the satellite and its orbit on the globe
@@ -308,12 +357,12 @@ function drawEverything(satelliteObj) {
   // draw the orbit(s) and satellite
   if (settings.orbitStyle === 'ring') {
     const ring = orbitRingPositions(satrec)
-    if (ring) addOrbitEntity(`${satelliteObj.name} orbit`, ring, 'current')
+    if (ring) addOrbitPieces(`${satelliteObj.name} orbit`, ring, 'current')
   } else {
     const passes = orbitPassPositions(satrec)
     if (passes) {
       ORBIT_PASSES.forEach(({ key, label }) => {
-        addOrbitEntity(`${satelliteObj.name} ${label}`, passes[key], key)
+        addOrbitPieces(`${satelliteObj.name} ${label}`, passes[key], key)
       })
     }
   }
@@ -515,8 +564,8 @@ watch(() => [
   settings.showOrbits, settings.orbitColor, settings.orbitWidth,
   settings.pointSize, settings.showLabel
 ], applySatelliteStyle)
-// the orbit style changes the geometry, so the satellite has to be redrawn
-watch(() => settings.orbitStyle, () => {
+// the orbit style and the sunlight split change the geometry, so the satellite has to be redrawn
+watch(() => [settings.orbitStyle, settings.showSunlight], () => {
   if (props.selectedSatellite && viewer.value) drawEverything(props.selectedSatellite)
 })
 

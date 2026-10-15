@@ -60,6 +60,7 @@ export default {
     previous: 'Órbita anterior',
     current: 'Órbita actual',
     next: 'Órbita siguiente',
+    shadow: 'En la sombra de la Tierra',
     now: 'Ahora',
     legend: 'Leyenda de órbitas'
   },
@@ -138,6 +139,7 @@ export default {
     resetView: 'Restablecer vista',
     focus: 'Centrar satélite',
     toggleOrbit: 'Mostrar u ocultar la órbita',
+    toggleSunlight: 'Mostrar u ocultar luz solar y sombra',
     toggleLabel: 'Mostrar u ocultar el nombre',
     selected: 'Seleccionado',
     clickToSelect: 'Haz clic para elegir'
@@ -302,6 +304,8 @@ export default {
     orbitStyleDesc: 'Anterior, actual y siguiente muestra la órbita anterior (gris), la actual (color de la órbita) y la siguiente (verde). Órbita cerrada muestra un solo bucle visto desde el espacio.',
     orbitPasses: 'Anterior, actual y siguiente',
     orbitRing: 'Órbita cerrada',
+    sunlight: 'Luz solar y sombra',
+    sunlightDesc: 'Marca los tramos de la órbita en los que el satélite está en la sombra de la Tierra y funciona con su batería en lugar de sus paneles solares.',
     pointSize: 'Tamaño del satélite',
     pointSizeDesc: 'Tamaño del punto del satélite.',
     label: 'Nombre del satélite',

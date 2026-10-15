@@ -60,6 +60,7 @@ export default {
     previous: 'Previous orbit',
     current: 'Current orbit',
     next: 'Next orbit',
+    shadow: 'In Earth\'s shadow',
     now: 'Now',
     legend: 'Orbit legend'
   },
@@ -138,6 +139,7 @@ export default {
     resetView: 'Reset view',
     focus: 'Focus satellite',
     toggleOrbit: 'Toggle orbit line',
+    toggleSunlight: 'Toggle sunlight and shadow',
     toggleLabel: 'Toggle satellite name',
     selected: 'Selected',
     clickToSelect: 'Click to select'
@@ -302,6 +304,8 @@ export default {
     orbitStyleDesc: 'Past, current & next shows the previous orbit (grey), the current one (orbit color) and the next one (green). Closed orbit shows a single loop as seen from space.',
     orbitPasses: 'Past, current & next',
     orbitRing: 'Closed orbit',
+    sunlight: 'Sunlight and shadow',
+    sunlightDesc: 'Mark the parts of the orbit where the satellite is in Earth\'s shadow and runs on battery power instead of its solar panels.',
     pointSize: 'Satellite size',
     pointSizeDesc: 'Size of the satellite dot.',
     label: 'Satellite name',

@@ -40,6 +40,10 @@
     </v-btn-toggle>
   </SettingRow>
 
+  <SettingRow :title="t('settings.sunlight')" :description="t('settings.sunlightDesc')">
+    <v-switch v-model="settings.showSunlight" color="primary" hide-details density="compact" />
+  </SettingRow>
+
   <SettingRow :title="t('settings.pointSize')" :description="t('settings.pointSizeDesc')">
     <v-slider
       v-model="settings.pointSize"

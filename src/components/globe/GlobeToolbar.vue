@@ -27,6 +27,17 @@
         />
       </template>
     </v-tooltip>
+    <v-tooltip :text="t('globe.toggleSunlight')" location="left">
+      <template #activator="{ props: tip }">
+        <v-btn
+          v-bind="tip"
+          icon="mdi-weather-sunny"
+          variant="text"
+          :color="settings.showSunlight ? 'primary' : undefined"
+          @click="settings.showSunlight = !settings.showSunlight"
+        />
+      </template>
+    </v-tooltip>
     <v-tooltip :text="t('globe.toggleLabel')" location="left">
       <template #activator="{ props: tip }">
         <v-btn
