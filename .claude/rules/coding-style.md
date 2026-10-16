@@ -28,7 +28,7 @@ Validate at system boundaries: fetched CelesTrak data, `localStorage` contents, 
 ## Naming
 
 - Variables and functions: `camelCase`; booleans use `is`/`has`/`should`/`can` prefixes.
-- Components and views: `PascalCase` filenames (`CesiumGlobe.vue`).
+- Components and views: `PascalCase` filenames (`EarthGlobe.vue`).
 - Constants: `UPPER_SNAKE_CASE`.
 - Composables: `camelCase` with a `use` prefix.
 

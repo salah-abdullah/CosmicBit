@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import path from 'path'
 
-// Kept separate from vite.config.js so tests don't load the Cesium and Vuetify plugins.
+// Kept separate from vite.config.js so tests don't load the Vuetify plugin.
 export default defineConfig({
   resolve: {
     alias: {

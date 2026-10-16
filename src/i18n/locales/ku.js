@@ -164,6 +164,7 @@ export default {
     focus: 'Li ser satelîtê bisekine',
     toggleOrbit: 'Xeta orbîtê veke/bigire',
     toggleSunlight: 'Ronahiya rojê û sî veke/bigire',
+    fps: '{count} FPS',
     toggleLabel: 'Navê satelîtê veke/bigire',
     selected: 'Hilbijartî',
     clickToSelect: 'Ji bo hilbijartinê bitikîne'
@@ -284,13 +285,6 @@ export default {
     coordinateFormat: 'Formata koordînatan',
     coordinateFormatDesc: 'Dehekî (12,34°) an jî derece-deqe-çirke.',
     decimal: 'Dehekî',
-    viewMode: 'Moda dîmenê',
-    viewModeDesc: 'Erdê wek gog an jî wek nexşeyeke rast nîşan bide.',
-    sceneModes: {
-      '3D': 'Goga 3D',
-      '2D': 'Nexşeya 2D',
-      Columbus: 'Dîmena Columbus (2,5D)'
-    },
     baseMap: 'Nexşeya bingehîn',
     baseMapDesc: 'Wêneyên li ser rûyê Erdê.',
     baseMaps: {
@@ -309,8 +303,8 @@ export default {
     gridDesc: 'Xetên firehî û dirêjahiyê nîşan bide.',
     stars: 'Stêrk',
     starsDesc: 'Paşxaneya stêrkan nîşan bide.',
-    sunMoon: 'Roj û heyv',
-    sunMoonDesc: 'Wan li fezayê li dora gogê nîşan bide.',
+    sun: 'Roj',
+    sunDesc: 'Rojê li fezayê li dora gogê nîşan bide.',
     orbitLine: 'Xeta orbîtê',
     orbitLineDesc: 'Rêya pêşbînîkirî ya satelîtê xêz bike.',
     orbitColor: 'Rengê orbîtê',

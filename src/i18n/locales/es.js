@@ -164,6 +164,7 @@ export default {
     focus: 'Centrar satélite',
     toggleOrbit: 'Mostrar u ocultar la órbita',
     toggleSunlight: 'Mostrar u ocultar luz solar y sombra',
+    fps: '{count} FPS',
     toggleLabel: 'Mostrar u ocultar el nombre',
     selected: 'Seleccionado',
     clickToSelect: 'Haz clic para elegir'
@@ -284,13 +285,6 @@ export default {
     coordinateFormat: 'Formato de coordenadas',
     coordinateFormatDesc: 'Decimal (12,34°) o grados-minutos-segundos.',
     decimal: 'Decimal',
-    viewMode: 'Modo de vista',
-    viewModeDesc: 'Mostrar la Tierra como globo o como mapa plano.',
-    sceneModes: {
-      '3D': 'Globo 3D',
-      '2D': 'Mapa 2D',
-      Columbus: 'Vista Columbus (2,5D)'
-    },
     baseMap: 'Mapa base',
     baseMapDesc: 'Imágenes sobre la superficie de la Tierra.',
     baseMaps: {
@@ -309,8 +303,8 @@ export default {
     gridDesc: 'Superponer líneas de latitud y longitud.',
     stars: 'Estrellas',
     starsDesc: 'Mostrar el fondo de estrellas.',
-    sunMoon: 'Sol y luna',
-    sunMoonDesc: 'Mostrarlos en el espacio alrededor del globo.',
+    sun: 'Sol',
+    sunDesc: 'Mostrar el Sol en el espacio alrededor del globo.',
     orbitLine: 'Línea de órbita',
     orbitLineDesc: 'Dibujar la trayectoria prevista del satélite.',
     orbitColor: 'Color de la órbita',

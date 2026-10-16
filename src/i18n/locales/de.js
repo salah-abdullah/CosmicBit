@@ -164,6 +164,7 @@ export default {
     focus: 'Auf Satellit zentrieren',
     toggleOrbit: 'Umlaufbahn ein/aus',
     toggleSunlight: 'Sonnenlicht und Schatten ein/aus',
+    fps: '{count} FPS',
     toggleLabel: 'Satellitenname ein/aus',
     selected: 'Ausgewählt',
     clickToSelect: 'Zum Auswählen klicken'
@@ -284,13 +285,6 @@ export default {
     coordinateFormat: 'Koordinatenformat',
     coordinateFormatDesc: 'Dezimal (12,34°) oder Grad-Minuten-Sekunden.',
     decimal: 'Dezimal',
-    viewMode: 'Ansicht',
-    viewModeDesc: 'Die Erde als Globus oder als flache Karte zeigen.',
-    sceneModes: {
-      '3D': '3D-Globus',
-      '2D': '2D-Karte',
-      Columbus: 'Columbus-Ansicht (2,5D)'
-    },
     baseMap: 'Basiskarte',
     baseMapDesc: 'Bilder auf der Erdoberfläche.',
     baseMaps: {
@@ -309,8 +303,8 @@ export default {
     gridDesc: 'Breiten- und Längengrade einblenden.',
     stars: 'Sterne',
     starsDesc: 'Den Sternenhintergrund zeigen.',
-    sunMoon: 'Sonne und Mond',
-    sunMoonDesc: 'Im All rund um den Globus zeigen.',
+    sun: 'Sonne',
+    sunDesc: 'Die Sonne im All rund um den Globus zeigen.',
     orbitLine: 'Umlaufbahn',
     orbitLineDesc: 'Die vorausberechnete Bahn des Satelliten zeichnen.',
     orbitColor: 'Bahnfarbe',

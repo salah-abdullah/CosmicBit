@@ -2,6 +2,8 @@
   "name": "cosmic-bit",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
+  "author": "Salah Abdullah",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,11 +16,11 @@
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
-    "cesium": "^1.128.0",
     "chart.js": "^4.5.1",
     "chartjs-plugin-annotation": "^3.1.0",
+    "globe.gl": "^2.46.2",
     "satellite.js": "^6.0.0",
-    "vite-plugin-cesium": "^1.2.23",
+    "three": "^0.186.1",
     "vue": "^3.5.13",
     "vue-chartjs": "^5.3.4",
     "vue-i18n": "^11.4.14",

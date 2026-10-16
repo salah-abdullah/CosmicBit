@@ -1,92 +1,95 @@
-import * as Cesium from 'cesium'
+import * as THREE from 'three'
+import { isBehindEarth, packScenePositions } from '@/utils/globeCoords'
+import { dotTexture } from '@/components/globe/globeTextures'
 
-// Draws the whole satellite catalog as one Cesium point collection (fast for thousands of
-// points, unlike entities). Positions come from a Web Worker, refreshed once per second of
-// real time for the viewer's current clock time.
+// Draws the whole satellite catalog as one three.js point cloud (a single draw call for
+// thousands of satellites). Positions come from a Web Worker, refreshed once per second of
+// real time for the globe's simulated time.
 
 const REFRESH_INTERVAL_MS = 1000
 const POINT_SIZE = 4
 const HOVER_POINT_SIZE = 9
+const PICK_RADIUS_PX = 8
 
-export function createCatalogLayer(viewer, { onSelect } = {}) {
-  const points = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection())
+function createPoints(size, texture, extra = {}) {
+  const geometry = new THREE.BufferGeometry()
+  const material = new THREE.PointsMaterial({ size, sizeAttenuation: false, map: texture, alphaTest: 0.5, ...extra })
+  const points = new THREE.Points(geometry, material)
+  // Positions change every second, so a cached bounding sphere would cull visible points
+  points.frustumCulled = false
+  return points
+}
+
+export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
+  const texture = dotTexture('#ffffff', 'rgba(0, 0, 0, 0.6)')
+  const points = createPoints(POINT_SIZE, texture, { vertexColors: true })
+  const hoverPoint = createPoints(HOVER_POINT_SIZE, texture)
+  hoverPoint.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3))
+  hoverPoint.visible = false
+  scene.add(points, hoverPoint)
 
   const worker = new Worker(new URL('../../workers/propagate.worker.js', import.meta.url), { type: 'module' })
-  const scratch = new Cesium.Cartesian3()
-  let satellites = [] // [{ id, name, color }]
-  let pointById = new Map()
-  const placedIds = new Set() // satellites whose last propagation succeeded
+  let satellites = [] // [{ id, color: THREE.Color }]
+  let latestPositions = null // ECF metres from the worker
+  let drawn = [] // index into `satellites` for each drawn point
+  let positionBuffer = new Float32Array(0)
+  let colorBuffer = new Float32Array(0)
   let isVisible = () => true
+  let hoveredId = null
   let requestId = 0
   let isWaiting = false
-  let hoveredPoint = null
+
+  function updateHoverPoint() {
+    const index = hoveredId ? drawn.findIndex(satIndex => satellites[satIndex].id === hoveredId) : -1
+    hoverPoint.visible = index >= 0
+    if (index < 0) return
+    const attribute = hoverPoint.geometry.attributes.position
+    attribute.array.set(positionBuffer.subarray(index * 3, index * 3 + 3))
+    attribute.needsUpdate = true
+    hoverPoint.material.color.copy(satellites[drawn[index]].color)
+  }
+
+  // Packs the satellites that have a position and pass the filter into the point buffers
+  function rebuild() {
+    if (!latestPositions) return
+    drawn = packScenePositions(latestPositions, index => isVisible(satellites[index].id), globeRadius, positionBuffer)
+    drawn.forEach((satIndex, pointIndex) => satellites[satIndex].color.toArray(colorBuffer, pointIndex * 3))
+    points.geometry.attributes.position.needsUpdate = true
+    points.geometry.attributes.color.needsUpdate = true
+    points.geometry.setDrawRange(0, drawn.length)
+    updateHoverPoint()
+  }
 
   worker.onmessage = ({ data }) => {
     if (data.type !== 'positions' || data.requestId !== requestId) return
     isWaiting = false
-    const { positions } = data
-    satellites.forEach((sat, index) => {
-      const point = pointById.get(sat.id)
-      const x = positions[index * 3]
-      if (!point) return
-      if (!Number.isFinite(x)) {
-        placedIds.delete(sat.id)
-        point.show = false
-        return
-      }
-      placedIds.add(sat.id)
-      scratch.x = x
-      scratch.y = positions[index * 3 + 1]
-      scratch.z = positions[index * 3 + 2]
-      point.position = scratch // copied by Cesium, so the scratch vector can be reused
-      point.show = isVisible(sat.id)
-    })
-    viewer.scene.requestRender()
+    latestPositions = data.positions
+    rebuild()
   }
   worker.onerror = (error) => console.error('Catalog propagation worker failed', error)
 
   function requestPositions() {
-    if (isWaiting || satellites.length === 0 || viewer.isDestroyed()) return
+    if (isWaiting || satellites.length === 0) return
     isWaiting = true
     requestId += 1
-    const timeMs = Cesium.JulianDate.toDate(viewer.clock.currentTime).getTime()
-    worker.postMessage({ type: 'propagate', requestId, timeMs })
+    worker.postMessage({ type: 'propagate', requestId, timeMs: getTimeMs() })
   }
   const timer = setInterval(requestPositions, REFRESH_INTERVAL_MS)
 
-  // The point picked under the cursor, if it belongs to this layer
-  function pointFromPick(picked) {
-    return picked?.primitive instanceof Cesium.PointPrimitive && picked.collection === points
-      ? picked.primitive
-      : null
-  }
-
-  // Clicking a point selects it (hover is handled by the globe, which also knows the selected satellite)
-  const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
-  handler.setInputAction(({ position }) => {
-    const point = pointFromPick(viewer.scene.pick(position))
-    if (point) onSelect?.(point.id.id)
-  }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
+  const scratch = new THREE.Vector3()
+  const projected = new THREE.Vector3()
 
   return {
     // [{ id, name, tleLine1, tleLine2, color (CSS string) }]
     setSatellites(list) {
-      points.removeAll()
-      hoveredPoint = null
-      satellites = list.map(({ id, name, color }) => ({ id, name, color }))
-      pointById = new Map()
-      placedIds.clear()
-      for (const sat of satellites) {
-        const point = points.add({
-          show: false, // shown once the first positions arrive
-          pixelSize: POINT_SIZE,
-          color: Cesium.Color.fromCssColorString(sat.color),
-          outlineColor: Cesium.Color.BLACK.withAlpha(0.6),
-          outlineWidth: 1,
-          id: { id: sat.id, name: sat.name }
-        })
-        pointById.set(sat.id, point)
-      }
+      satellites = list.map(({ id, color }) => ({ id, color: new THREE.Color(color) }))
+      positionBuffer = new Float32Array(satellites.length * 3)
+      colorBuffer = new Float32Array(satellites.length * 3)
+      points.geometry.setAttribute('position', new THREE.BufferAttribute(positionBuffer, 3).setUsage(THREE.DynamicDrawUsage))
+      points.geometry.setAttribute('color', new THREE.BufferAttribute(colorBuffer, 3).setUsage(THREE.DynamicDrawUsage))
+      points.geometry.setDrawRange(0, 0) // drawn once the first positions arrive
+      drawn = []
+      latestPositions = null
       worker.postMessage({ type: 'init', tles: list.map(sat => [sat.tleLine1, sat.tleLine2]) })
       isWaiting = false
       requestPositions()
@@ -95,35 +98,43 @@ export function createCatalogLayer(viewer, { onSelect } = {}) {
     // `predicate(id)` decides which satellites are drawn
     setVisible(predicate) {
       isVisible = predicate
-      for (const [id, point] of pointById) {
-        // Points without a valid position stay hidden
-        point.show = placedIds.has(id) && isVisible(id)
-      }
-      viewer.scene.requestRender()
+      rebuild()
     },
 
-    // NORAD id of a picked catalog point, or null
-    idFromPick(picked) {
-      return pointFromPick(picked)?.id.id ?? null
+    // NORAD id of the nearest visible point within a few pixels of (x, y), or null
+    pick(x, y, width, height) {
+      let bestId = null
+      let bestDistanceSq = PICK_RADIUS_PX ** 2
+      drawn.forEach((satIndex, pointIndex) => {
+        scratch.fromArray(positionBuffer, pointIndex * 3)
+        projected.copy(scratch).project(camera)
+        if (projected.z > 1) return
+        const dx = ((projected.x + 1) / 2) * width - x
+        const dy = ((1 - projected.y) / 2) * height - y
+        const distanceSq = dx * dx + dy * dy
+        if (distanceSq >= bestDistanceSq || isBehindEarth(camera.position, scratch, globeRadius)) return
+        bestDistanceSq = distanceSq
+        bestId = satellites[satIndex].id
+      })
+      return bestId
     },
 
     // Enlarges the hovered point; pass null to clear
     setHovered(id) {
-      const point = id ? pointById.get(id) ?? null : null
-      if (point === hoveredPoint) return
-      if (hoveredPoint) hoveredPoint.pixelSize = POINT_SIZE
-      hoveredPoint = point
-      if (point) point.pixelSize = HOVER_POINT_SIZE
-      viewer.scene.requestRender()
+      if (id === hoveredId) return
+      hoveredId = id
+      updateHoverPoint()
     },
 
     destroy() {
       clearInterval(timer)
       worker.terminate()
-      handler.destroy()
-      if (!viewer.isDestroyed()) {
-        viewer.scene.primitives.remove(points)
-      }
+      scene.remove(points, hoverPoint)
+      points.geometry.dispose()
+      points.material.dispose()
+      hoverPoint.geometry.dispose()
+      hoverPoint.material.dispose()
+      texture.dispose()
     }
   }
 }

@@ -2,7 +2,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '@/views/Home.vue'
 
-// Globe and Satellites pull in Cesium, so load them on demand.
+// Every page except the dashboard is loaded on demand; the globe pulls in three.js.
 const routes = [
   { path: '/', redirect: '/home' },
   { path: '/home', component: Home, meta: { titleKey: 'nav.dashboard', icon: 'mdi-view-dashboard-outline' } },

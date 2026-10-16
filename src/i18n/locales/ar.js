@@ -164,6 +164,7 @@ export default {
     focus: 'التركيز على القمر',
     toggleOrbit: 'إظهار أو إخفاء خط المدار',
     toggleSunlight: 'إظهار أو إخفاء ضوء الشمس والظل',
+    fps: '{count} FPS',
     toggleLabel: 'إظهار أو إخفاء اسم القمر',
     selected: 'محدَّد',
     clickToSelect: 'انقر للاختيار'
@@ -284,13 +285,6 @@ export default {
     coordinateFormat: 'صيغة الإحداثيات',
     coordinateFormatDesc: 'عشري (12.34°) أو درجات ودقائق وثوانٍ.',
     decimal: 'عشري',
-    viewMode: 'وضع العرض',
-    viewModeDesc: 'عرض الأرض ككرة أو كخريطة مسطحة.',
-    sceneModes: {
-      '3D': 'كرة ثلاثية الأبعاد',
-      '2D': 'خريطة ثنائية الأبعاد',
-      Columbus: 'عرض كولومبوس (2.5D)'
-    },
     baseMap: 'الخريطة الأساسية',
     baseMapDesc: 'الصور المعروضة على سطح الأرض.',
     baseMaps: {
@@ -309,8 +303,8 @@ export default {
     gridDesc: 'إظهار خطوط العرض والطول.',
     stars: 'النجوم',
     starsDesc: 'إظهار خلفية النجوم.',
-    sunMoon: 'الشمس والقمر',
-    sunMoonDesc: 'إظهارهما في الفضاء حول الكرة الأرضية.',
+    sun: 'الشمس',
+    sunDesc: 'إظهار الشمس في الفضاء حول الكرة الأرضية.',
     orbitLine: 'خط المدار',
     orbitLineDesc: 'رسم المسار المتوقع للقمر الصناعي.',
     orbitColor: 'لون المدار',

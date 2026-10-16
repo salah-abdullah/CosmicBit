@@ -1,6 +1,6 @@
 <template>
   <div class="globe-page">
-    <CesiumGlobe
+    <EarthGlobe
       ref="globe"
       class="globe-canvas"
       :selected-satellite="currentSatellite"
@@ -46,7 +46,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import CesiumGlobe from '@/components/globe/CesiumGlobe.vue'
+import EarthGlobe from '@/components/globe/EarthGlobe.vue'
 import SatelliteTooltip from '@/components/globe/SatelliteTooltip.vue'
 import SatellitePicker from '@/components/globe/SatellitePicker.vue'
 import GlobeToolbar from '@/components/globe/GlobeToolbar.vue'
@@ -144,7 +144,7 @@ ready.then(() => {
 .panel-tools {
   position: absolute;
   right: 20px;
-  /* leave room for Cesium's credit bar along the bottom edge */
+  /* leave room for the map credit along the bottom edge */
   bottom: 48px;
 }
 </style>

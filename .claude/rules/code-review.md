@@ -21,15 +21,15 @@
 
 ### Correctness
 
-- Cesium `Viewer`, entities, or timers not cleaned up when a component unmounts
+- globe.gl instances, three.js geometries/materials/textures, workers or timers not cleaned up when a component unmounts
 - Missing `Number.isFinite` guards on satellite.js output
-- km vs meters mistakes when building `Cesium.Cartesian3`
-- Duplicated TLE fetch/parse logic drifting between `Main.vue` and `Satellites.vue` (prefer extracting a shared helper when touching both)
+- km vs metres mistakes, or converting to scene coordinates anywhere but `src/utils/globeCoords.js`
+- TLE fetching/parsing done outside `src/services/tle.js` and `useSatelliteCatalog()` (views should load the catalog through the composable, not fetch on their own)
 
 ### Performance
 
 - Propagating thousands of satellites on every render, or recomputing orbits more often than needed
-- Adding many Cesium entities one by one instead of reusing or batching them
+- Adding one three.js object per satellite, or using globe.gl data layers for data that changes every second, instead of updating one buffer in place
 
 ## Severity
 

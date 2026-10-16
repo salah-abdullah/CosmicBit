@@ -1,15 +1,4 @@
 <template>
-  <SettingRow :title="t('settings.viewMode')" :description="t('settings.viewModeDesc')">
-    <v-select
-      v-model="settings.sceneMode"
-      :items="sceneModeOptions"
-      class="setting-control"
-      density="compact"
-      variant="outlined"
-      hide-details
-    />
-  </SettingRow>
-
   <SettingRow :title="t('settings.baseMap')" :description="t('settings.baseMapDesc')">
     <v-select
       v-model="settings.baseMap"
@@ -50,7 +39,6 @@ import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
 import { useSettings } from '@/composables/useSettings'
 
-const SCENE_MODES = ['3D', '2D', 'Columbus']
 const BASE_MAPS = ['Satellite', 'Street', 'Dark', 'Light']
 // Setting key -> message key under `settings`
 const TOGGLES = [
@@ -58,12 +46,11 @@ const TOGGLES = [
   { key: 'enableLighting', messageKey: 'lighting' },
   { key: 'showGrid', messageKey: 'grid' },
   { key: 'showStars', messageKey: 'stars' },
-  { key: 'showSunMoon', messageKey: 'sunMoon' }
+  { key: 'showSun', messageKey: 'sun' }
 ]
 
 const { t } = useI18n()
 const { settings } = useSettings()
 
-const sceneModeOptions = computed(() => SCENE_MODES.map(value => ({ value, title: t(`settings.sceneModes.${value}`) })))
 const baseMapOptions = computed(() => BASE_MAPS.map(value => ({ value, title: t(`settings.baseMaps.${value}`) })))
 </script>

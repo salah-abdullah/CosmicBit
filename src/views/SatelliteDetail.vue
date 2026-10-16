@@ -18,7 +18,7 @@
       <v-row dense>
         <v-col cols="12" lg="7">
           <v-card variant="flat" border rounded="xl" class="globe-card">
-            <CesiumGlobe :selected-satellite="sat" />
+            <EarthGlobe :selected-satellite="sat" />
           </v-card>
         </v-col>
 
@@ -52,8 +52,8 @@ import OrbitalElementsPanel from '@/components/satellite-detail/OrbitalElementsP
 import RawTlePanel from '@/components/satellite-detail/RawTlePanel.vue'
 import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
 
-// Cesium is large; load it only once the page has a satellite to show
-const CesiumGlobe = defineAsyncComponent(() => import('@/components/globe/CesiumGlobe.vue'))
+// three.js and globe.gl are large; load them only once the page has a satellite to show
+const EarthGlobe = defineAsyncComponent(() => import('@/components/globe/EarthGlobe.vue'))
 
 const route = useRoute()
 const { t } = useI18n()

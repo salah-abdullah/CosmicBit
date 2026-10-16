@@ -15,10 +15,10 @@ export const defaultSettings = {
   distanceUnit: 'km',
   coordinateFormat: 'Decimal',
   showOrbits: true,
-  sceneMode: '3D',
-  enableLighting: false,
+  // Shade the night side of the globe
+  enableLighting: true,
   showStars: true,
-  showSunMoon: true,
+  showSun: true,
   imageryBrightness: 1,
   orbitColor: 'Yellow',
   orbitWidth: 4,

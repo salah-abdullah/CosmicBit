@@ -164,6 +164,7 @@ export default {
     focus: 'Focus satellite',
     toggleOrbit: 'Toggle orbit line',
     toggleSunlight: 'Toggle sunlight and shadow',
+    fps: '{count} FPS',
     toggleLabel: 'Toggle satellite name',
     selected: 'Selected',
     clickToSelect: 'Click to select'
@@ -284,13 +285,6 @@ export default {
     coordinateFormat: 'Coordinate format',
     coordinateFormatDesc: 'Decimal (12.34°) or degrees-minutes-seconds.',
     decimal: 'Decimal',
-    viewMode: 'View mode',
-    viewModeDesc: 'Show Earth as a globe or a flat map.',
-    sceneModes: {
-      '3D': '3D globe',
-      '2D': '2D map',
-      Columbus: 'Columbus view (2.5D)'
-    },
     baseMap: 'Base map',
     baseMapDesc: 'Imagery drawn on the Earth\'s surface.',
     baseMaps: {
@@ -309,8 +303,8 @@ export default {
     gridDesc: 'Overlay latitude and longitude lines.',
     stars: 'Stars',
     starsDesc: 'Show the star background.',
-    sunMoon: 'Sun and moon',
-    sunMoonDesc: 'Show them in space around the globe.',
+    sun: 'Sun',
+    sunDesc: 'Show the Sun in space around the globe.',
     orbitLine: 'Orbit line',
     orbitLineDesc: 'Draw the predicted path of the satellite.',
     orbitColor: 'Orbit color',
