@@ -1,4 +1,15 @@
 <template>
+  <SettingRow :title="t('settings.baseMap')" :description="t('settings.baseMapDesc')">
+    <v-select
+      v-model="settings.baseMap"
+      :items="baseMapOptions"
+      class="setting-control"
+      density="compact"
+      variant="outlined"
+      hide-details
+    />
+  </SettingRow>
+
   <SettingRow :title="t('settings.brightness')" :description="t('settings.brightnessDesc')">
     <v-slider
       v-model="settings.imageryBrightness"
@@ -23,10 +34,12 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
 import { useSettings } from '@/composables/useSettings'
 
+const BASE_MAPS = ['Satellite', 'Street', 'Dark', 'Light']
 // Setting key -> message key under `settings`
 const TOGGLES = [
   { key: 'showAtmosphere', messageKey: 'atmosphere' },
@@ -38,4 +51,6 @@ const TOGGLES = [
 
 const { t } = useI18n()
 const { settings } = useSettings()
+
+const baseMapOptions = computed(() => BASE_MAPS.map(value => ({ value, title: t(`settings.baseMaps.${value}`) })))
 </script>

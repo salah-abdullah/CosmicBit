@@ -43,7 +43,8 @@ const CREDITS = [
   },
   { name: 'TLE API (Ivan Stanojević)', url: 'https://tle.ivanstanojevic.me' },
   { name: 'ARISS', url: 'https://www.ariss.org' },
-  { name: 'NASA Earth Observatory: Blue Marble, Black Marble', url: 'https://earthobservatory.nasa.gov' }
+  { name: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community (globe map)', url: 'https://www.esri.com' },
+  { name: 'NASA Earth Observatory: Blue Marble (mission map)', url: 'https://earthobservatory.nasa.gov' }
 ]
 
 const { t } = useI18n()

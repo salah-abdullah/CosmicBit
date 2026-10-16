@@ -21,7 +21,7 @@
     </ul>
 
     <div v-if="settings.showFps" class="fps">{{ t('globe.fps', { count: formatCount(fps) }) }}</div>
-    <div class="credit">{{ t('globe.imageryCredit', { source: IMAGERY_SOURCE }) }}</div>
+    <div class="credit">{{ ESRI_CREDIT }}</div>
   </div>
 </template>
 
@@ -85,12 +85,15 @@ const SHADOW_CSS = '#7986cb'
 const ORBIT_COLORS = { Yellow: '#ffff00', Cyan: '#00ffff', Green: '#00ff00', Magenta: '#ff00ff', White: '#ffffff' }
 const QUALITY_SCALES = { Low: 0.5, Medium: 0.75, High: 1 }
 
-// NASA Blue Marble (day) and Black Marble (city lights at night), shipped with the app in
-// public/textures/ so the globe sends no visitor data to a map provider
-const TEXTURE_DIR = `${import.meta.env.BASE_URL}textures/`
-const DAY_IMAGE = `${TEXTURE_DIR}earth-day.jpg`
-const NIGHT_IMAGE = `${TEXTURE_DIR}earth-night.jpg`
-const IMAGERY_SOURCE = 'NASA Earth Observatory'
+// Esri public tile services: no API key required (attribution is mandatory)
+const ESRI_TILES = 'https://services.arcgisonline.com/ArcGIS/rest/services'
+const ESRI_CREDIT = 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+const BASE_MAPS = {
+  Satellite: { path: 'World_Imagery', maxLevel: 19 },
+  Street: { path: 'World_Street_Map', maxLevel: 19 },
+  Dark: { path: 'Canvas/World_Dark_Gray_Base', maxLevel: 16 },
+  Light: { path: 'Canvas/World_Light_Gray_Base', maxLevel: 16 }
+}
 
 const container = ref(null)
 const labelEl = ref(null)
@@ -135,6 +138,14 @@ function orbitColorCss() {
 
 // --- Globe look -------------------------------------------------------------
 
+function applyBaseMap() {
+  if (!globe) return
+  const { path, maxLevel } = BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Satellite
+  globe
+    .globeTileEngineUrl((x, y, level) => `${ESRI_TILES}/${path}/MapServer/tile/${level}/${y}/${x}`)
+    .globeTileEngineMaxLevel(maxLevel)
+}
+
 function applyGlobeLook() {
   globe?.showAtmosphere(settings.showAtmosphere).showGraticules(settings.showGrid)
   if (stars) stars.visible = settings.showStars
@@ -166,7 +177,7 @@ function updateSun(nowMs) {
 function createSceneExtras(scene) {
   const ambient = new THREE.AmbientLight(0xffffff)
   globe.lights([ambient])
-  const nightShade = createNightShade(globeRadius, NIGHT_IMAGE)
+  const nightShade = createNightShade(globeRadius)
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTexture('#ffd600'),
     depthWrite: false,
@@ -444,7 +455,7 @@ onMounted(() => {
   orbitLayer = createOrbitLayer(globe.scene())
   orbitLayer.setVisible(settings.showOrbits)
 
-  globe.globeImageUrl(DAY_IMAGE)
+  applyBaseMap()
   applyGlobeLook()
   applyLighting()
   applyQuality()
@@ -464,6 +475,7 @@ watch(() => props.catalog, syncCatalog)
 watch(() => [props.visibleIds, props.selectedSatellite?.id], syncCatalogVisibility)
 watch(() => props.selectedSatellite, selectSatellite)
 
+watch(() => settings.baseMap, applyBaseMap)
 watch(() => [settings.showAtmosphere, settings.showGrid, settings.showStars], applyGlobeLook)
 watch(() => [settings.enableLighting, settings.imageryBrightness, settings.showSun], applyLighting)
 watch(() => settings.renderQuality, applyQuality)
