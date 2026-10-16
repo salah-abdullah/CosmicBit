@@ -1,15 +1,7 @@
 <template>
   <div class="track-map">
-    <svg :viewBox="`0 ${VIEW_TOP} ${MAP_SIZE} ${VIEW_HEIGHT}`" role="img" :aria-label="t('mission.groundTrack', { name: label })">
-      <image
-        v-for="tile in TILES"
-        :key="`${tile.x}-${tile.y}`"
-        :href="tileUrl(tile)"
-        :x="tile.x * 256"
-        :y="tile.y * 256"
-        width="256"
-        height="256"
-      />
+    <svg :viewBox="`0 ${VIEW_TOP} ${MAP_WIDTH} ${VIEW_HEIGHT}`" role="img" :aria-label="t('mission.groundTrack', { name: label })">
+      <image :href="MAP_IMAGE" x="0" y="0" :width="MAP_WIDTH" :height="MAP_HEIGHT" preserveAspectRatio="none" />
       <!-- Night side: everything beyond the terminator, softened with a blur -->
       <defs>
         <filter id="night-blur" x="-5%" y="-5%" width="110%" height="110%">
@@ -91,12 +83,15 @@ const emit = defineEmits(['select'])
 
 const { t } = useI18n()
 
-// Web Mercator world at zoom 1: 2x2 tiles of 256px, rendered into a 512px viewBox
-const MAP_SIZE = 512
-const MAX_MERCATOR_LAT = 85.0511
-// Crop the poles: show latitudes within ±70° so the map is wide, not square
-const VIEW_TOP = 115
-const VIEW_HEIGHT = 282
+// Equirectangular world map (NASA Blue Marble, shipped in public/textures/), 512 × 256 units
+const MAP_IMAGE = `${import.meta.env.BASE_URL}textures/earth-day-small.jpg`
+const MAP_WIDTH = 512
+const MAP_HEIGHT = 256
+const MAX_LAT = 90
+// Crop the poles: show latitudes within ±80°, enough for polar orbits up to ~98° inclination
+const VIEW_MAX_LAT = 80
+const VIEW_TOP = ((MAX_LAT - VIEW_MAX_LAT) / (2 * MAX_LAT)) * MAP_HEIGHT
+const VIEW_HEIGHT = (VIEW_MAX_LAT / MAX_LAT) * MAP_HEIGHT
 const ANTIMERIDIAN_JUMP_DEG = 180
 const HALO_OPACITY = 0.45
 const PASS_EDGE = 0.5 // the current orbit runs from half an orbit ago to half an orbit ahead
@@ -115,21 +110,11 @@ const PASSES = [
   { key: 'current', labelKey: 'passes.current', color: '#ffd600', opacity: 1 },
   { key: 'next', labelKey: 'passes.next', color: '#69f0ae', opacity: 0.9 }
 ]
-const TILES = [
-  { x: 0, y: 0 }, { x: 1, y: 0 },
-  { x: 0, y: 1 }, { x: 1, y: 1 }
-]
-
-function tileUrl({ x, y }) {
-  return `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/1/${y}/${x}`
-}
-
 function project(lat, lon) {
-  const clamped = Math.max(-MAX_MERCATOR_LAT, Math.min(MAX_MERCATOR_LAT, lat))
-  const rad = (clamped * Math.PI) / 180
+  const clamped = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat))
   return {
-    x: ((lon + 180) / 360) * MAP_SIZE,
-    y: (0.5 - Math.log(Math.tan(Math.PI / 4 + rad / 2)) / (2 * Math.PI)) * MAP_SIZE
+    x: ((lon + 180) / 360) * MAP_WIDTH,
+    y: ((MAX_LAT - clamped) / (2 * MAX_LAT)) * MAP_HEIGHT
   }
 }
 
@@ -201,7 +186,7 @@ const sunDot = computed(() => project(subsolar.value.lat, subsolar.value.lon))
 // The terminator from west to east, closed along the pole that is in darkness.
 const nightPath = computed(() => {
   const sun = subsolar.value
-  const darkPoleLat = sun.lat >= 0 ? -MAX_MERCATOR_LAT : MAX_MERCATOR_LAT
+  const darkPoleLat = sun.lat >= 0 ? -MAX_LAT : MAX_LAT
   const edge = []
   for (let lon = NIGHT_LON_FROM; lon <= NIGHT_LON_TO; lon += NIGHT_LON_STEP) {
     edge.push(project(terminatorLatitude(lon, sun), lon))

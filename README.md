@@ -23,7 +23,7 @@ Screenshots: save them in docs/screenshots/ and uncomment.
 | `/satellites` | Searchable, paginated catalog with sortable perigee, apogee, period, inclination, eccentricity and TLE age |
 | `/satellites/:id` | Every TLE field decoded (B*, RAAN, epoch, mod-10 checksum check), live position and a 3D view |
 | `/mission` | Watchlist of up to 12 satellites with a ground-track map of previous/current/next orbit, the day/night terminator, live telemetry and a **simulated battery chart** (real sunlight/eclipse timing, adjustable capacity, load and solar power) |
-| `/settings` | Theme, language, base map, atmosphere, grid, day/night lighting, orbit style and colour, units, coordinate format, data source, all saved locally |
+| `/settings` | Theme, language, map brightness, atmosphere, grid, day/night lighting, orbit style and colour, units, coordinate format, data source, all saved locally |
 
 Also: `/` quick search, UTC clock, light/dark theme, six languages (English, German, Spanish, French, Arabic with right-to-left layout, Kurdish Kurmanji), and automatic fallback across data providers.
 
@@ -50,7 +50,7 @@ flowchart LR
 - **`src/services/stats.js`, `tleElements.js`**: orbit class, period, perigee/apogee (Kepler's third law) and every TLE field, read straight from the text, with no propagation needed.
 - **`src/services/sun.js`, `battery.js`, `power.js`**: sun position, a cylindrical Earth-shadow test and the terminator, plus a simple battery model driven by the sunlit/eclipse timeline of the previous, current and next orbit.
 - **`src/workers/propagate.worker.js`**: runs SGP4 for the whole catalog off the main thread and returns positions in one transferable buffer.
-- **`src/components/globe/EarthGlobe.vue`**: the only globe component. globe.gl provides the Earth (map tiles, atmosphere, grid, camera); the satellites, orbits, stars and Sun are plain three.js objects in its scene. It disposes them, the worker and the WebGL context on unmount.
+- **`src/components/globe/EarthGlobe.vue`**: the only globe component. globe.gl provides the Earth (NASA day image, atmosphere, grid, camera); the satellites, orbits, stars and Sun are plain three.js objects in its scene. It disposes them, the worker and the WebGL context on unmount.
 - **`src/composables/useSettings.js`**: one reactive settings object shared app-wide, validated and merged over defaults when loaded.
 
 ## Technical decisions
@@ -61,6 +61,7 @@ flowchart LR
 - **1 Hz refresh.** Satellites in LEO move ~7.5 km/s, which is a few pixels per second at globe zoom, so updating every second looks smooth and keeps CPU low. Telemetry events are throttled to the same rate.
 - **Units.** satellite.js works in km in Earth-centred frames; the globe scene is a sphere of radius 100 with differently labelled axes. The conversion happens in one place (`src/utils/globeCoords.js`), and every propagation result is checked with `Number.isFinite` because decayed or stale TLEs produce `NaN` or `null`.
 - **Untrusted data.** Satellite names come from third parties, so they are rendered as text, never with `v-html`. TLE blocks must have matching catalog numbers on both lines, and `localStorage` is parsed in `try/catch` and merged over defaults.
+- **No third-party assets.** Fonts and Earth imagery ship with the app, so loading it contacts no server except the satellite-data providers (German courts have ruled that embedding e.g. Google Fonts from Google's servers without consent breaks the GDPR).
 - **Tests on the math, not the pixels.** Unit tests cover TLE parsing, checksum, element decoding, orbit classification, sun position and eclipses, the battery model and formatting with real element sets, and check that every language has exactly the same translation keys. Writing them found three bugs (mismatched TLE lines accepted, name-less feeds mis-named, DMS rounding to `60.0"`).
 
 ## Getting started
@@ -118,4 +119,4 @@ Orbital data from [CelesTrak](https://celestrak.org), [SatNOGS DB](https://db.sa
 
 [MIT](LICENSE) © 2026 Salah Abdullah.
 
-The license covers CosmicBit's source code. Orbital data is fetched at runtime from the providers above and stays under their own terms. Third-party libraries keep their own licenses: globe.gl, three.js, satellite.js, Vue, Vuetify and Chart.js are MIT; `h3-js` (used inside globe.gl) and the Material Design Icons font are Apache-2.0. Map imagery is © Esri and its data providers, credited on the globe.
+The license covers CosmicBit's source code. Orbital data is fetched at runtime from the providers above and stays under their own terms. Third-party libraries keep their own licenses: globe.gl, three.js, satellite.js, Vue, Vuetify and Chart.js are MIT; `h3-js` (used inside globe.gl) and the Material Design Icons font are Apache-2.0. Earth imagery is NASA Blue Marble and Black Marble, credited on the globe ([sources](public/textures/README.md)). SatNOGS DB data is CC BY-SA 4.0; every data source is credited in the app under Settings → Data.

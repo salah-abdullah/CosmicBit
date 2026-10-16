@@ -24,7 +24,7 @@ describe('useSettings', () => {
   it('merges saved values over the defaults', async () => {
     const { settings, defaultSettings } = await loadWith(JSON.stringify({ theme: 'dark' }))
     expect(settings.theme).toBe('dark')
-    expect(settings.baseMap).toBe(defaultSettings.baseMap)
+    expect(settings.orbitColor).toBe(defaultSettings.orbitColor)
   })
 
   it('drops unknown keys', async () => {

@@ -9,6 +9,8 @@ CosmicBit is a client-only app with no backend. The relevant risks are in the br
 - [ ] Fetched TLE data is validated (complete 3-line blocks, expected line format) before it enters component state
 - [ ] `localStorage` data (`cosmicbit-settings`) is parsed in `try/catch` and merged over defaults, never trusted as-is
 - [ ] Error messages shown to users don't expose raw stack traces
+- [ ] No fonts, images, scripts or styles loaded from third-party servers (no Google Fonts, CDNs or map tile services): bundle them. Only the satellite-data fetches in `src/services/tle.js` leave the app's origin
+- [ ] New data or imagery sources are credited in Settings → Data (`DataSettings.vue`) with their license
 
 ## If a secret was committed
 

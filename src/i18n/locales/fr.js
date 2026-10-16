@@ -165,6 +165,7 @@ export default {
     toggleOrbit: 'Afficher ou masquer l’orbite',
     toggleSunlight: 'Afficher ou masquer soleil et ombre',
     fps: '{count} FPS',
+    imageryCredit: 'Images : {source}',
     toggleLabel: 'Afficher ou masquer le nom',
     selected: 'Sélectionné',
     clickToSelect: 'Cliquez pour choisir'
@@ -285,20 +286,12 @@ export default {
     coordinateFormat: 'Format des coordonnées',
     coordinateFormatDesc: 'Décimal (12,34°) ou degrés-minutes-secondes.',
     decimal: 'Décimal',
-    baseMap: 'Fond de carte',
-    baseMapDesc: 'Images affichées à la surface de la Terre.',
-    baseMaps: {
-      Satellite: 'Satellite',
-      Street: 'Rues',
-      Dark: 'Sombre',
-      Light: 'Clair'
-    },
     brightness: 'Luminosité de la carte',
     brightnessDesc: 'Assombrir ou éclaircir le fond de carte.',
     atmosphere: 'Atmosphère',
     atmosphereDesc: 'Halo autour du bord de la Terre.',
     lighting: 'Éclairage jour / nuit',
-    lightingDesc: 'Assombrir la face nocturne. Utilise plus le GPU.',
+    lightingDesc: 'Assombrir le côté nuit et afficher les lumières des villes.',
     grid: 'Quadrillage',
     gridDesc: 'Superposer les lignes de latitude et de longitude.',
     stars: 'Étoiles',
@@ -347,6 +340,8 @@ export default {
     fps: 'Compteur d’IPS',
     fpsDesc: 'Afficher les images par seconde sur le globe.',
     dataSource: 'Source de données',
-    dataSourceDesc: 'D’où sont chargées les orbites des satellites (TLE). Si la source choisie est indisponible, l’application utilise les autres. Rechargez la page après l’avoir changée.'
+    dataSourceDesc: 'D’où sont chargées les orbites des satellites (TLE). Si la source choisie est indisponible, l’application utilise les autres. Rechargez la page après l’avoir changée.',
+    dataCredits: 'Sources des données',
+    dataCreditsDesc: 'Données orbitales et images de la Terre utilisées par CosmicBit.'
   }
 }

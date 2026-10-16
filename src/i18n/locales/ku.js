@@ -165,6 +165,7 @@ export default {
     toggleOrbit: 'Xeta orbîtê veke/bigire',
     toggleSunlight: 'Ronahiya rojê û sî veke/bigire',
     fps: '{count} FPS',
+    imageryCredit: 'Wêne: {source}',
     toggleLabel: 'Navê satelîtê veke/bigire',
     selected: 'Hilbijartî',
     clickToSelect: 'Ji bo hilbijartinê bitikîne'
@@ -285,20 +286,12 @@ export default {
     coordinateFormat: 'Formata koordînatan',
     coordinateFormatDesc: 'Dehekî (12,34°) an jî derece-deqe-çirke.',
     decimal: 'Dehekî',
-    baseMap: 'Nexşeya bingehîn',
-    baseMapDesc: 'Wêneyên li ser rûyê Erdê.',
-    baseMaps: {
-      Satellite: 'Satelît',
-      Street: 'Kolan',
-      Dark: 'Tarî',
-      Light: 'Ronî'
-    },
     brightness: 'Ronahiya nexşeyê',
     brightnessDesc: 'Nexşeya bingehîn tarî an ronî bike.',
     atmosphere: 'Atmosfer',
     atmosphereDesc: 'Ronahiya li dora qiraxa Erdê.',
     lighting: 'Ronahiya roj û şevê',
-    lightingDesc: 'Aliyê şevê tarî bike. Zêdetir GPU bi kar tîne.',
+    lightingDesc: 'Aliyê şevê tarî bike û ronahiyên bajaran nîşan bide.',
     grid: 'Xetên torê',
     gridDesc: 'Xetên firehî û dirêjahiyê nîşan bide.',
     stars: 'Stêrk',
@@ -347,6 +340,8 @@ export default {
     fps: 'Hejmara FPS',
     fpsDesc: 'Wêne di çirkeyê de li ser gogê nîşan bide.',
     dataSource: 'Çavkaniya daneyan',
-    dataSourceDesc: 'Orbîtên satelîtan (TLE) ji ku tên barkirin. Heke çavkaniya hilbijartî neçe, sepan yên din bi kar tîne. Piştî guhertinê rûpelê ji nû ve bar bike.'
+    dataSourceDesc: 'Orbîtên satelîtan (TLE) ji ku tên barkirin. Heke çavkaniya hilbijartî neçe, sepan yên din bi kar tîne. Piştî guhertinê rûpelê ji nû ve bar bike.',
+    dataCredits: 'Çavkaniyên daneyan',
+    dataCreditsDesc: 'Daneyên orbîtê û wêneyên Erdê yên ku CosmicBit bi kar tîne.'
   }
 }

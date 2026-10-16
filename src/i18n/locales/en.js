@@ -165,6 +165,7 @@ export default {
     toggleOrbit: 'Toggle orbit line',
     toggleSunlight: 'Toggle sunlight and shadow',
     fps: '{count} FPS',
+    imageryCredit: 'Imagery: {source}',
     toggleLabel: 'Toggle satellite name',
     selected: 'Selected',
     clickToSelect: 'Click to select'
@@ -285,20 +286,12 @@ export default {
     coordinateFormat: 'Coordinate format',
     coordinateFormatDesc: 'Decimal (12.34°) or degrees-minutes-seconds.',
     decimal: 'Decimal',
-    baseMap: 'Base map',
-    baseMapDesc: 'Imagery drawn on the Earth\'s surface.',
-    baseMaps: {
-      Satellite: 'Satellite',
-      Street: 'Street',
-      Dark: 'Dark',
-      Light: 'Light'
-    },
     brightness: 'Map brightness',
     brightnessDesc: 'Dim or brighten the base map.',
     atmosphere: 'Atmosphere',
     atmosphereDesc: 'Glow around the Earth\'s edge.',
     lighting: 'Day / night lighting',
-    lightingDesc: 'Shade the night side. Uses more GPU.',
+    lightingDesc: 'Shade the night side and show city lights.',
     grid: 'Grid lines',
     gridDesc: 'Overlay latitude and longitude lines.',
     stars: 'Stars',
@@ -347,6 +340,8 @@ export default {
     fps: 'FPS counter',
     fpsDesc: 'Show frames per second on the globe.',
     dataSource: 'Data source',
-    dataSourceDesc: 'Where satellite orbits (TLEs) are loaded from. If the chosen source is down, the app falls back to the others. Reload the page after changing it.'
+    dataSourceDesc: 'Where satellite orbits (TLEs) are loaded from. If the chosen source is down, the app falls back to the others. Reload the page after changing it.',
+    dataCredits: 'Data credits',
+    dataCreditsDesc: 'Orbital data and Earth imagery used by CosmicBit.'
   }
 }

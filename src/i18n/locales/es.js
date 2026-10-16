@@ -165,6 +165,7 @@ export default {
     toggleOrbit: 'Mostrar u ocultar la órbita',
     toggleSunlight: 'Mostrar u ocultar luz solar y sombra',
     fps: '{count} FPS',
+    imageryCredit: 'Imágenes: {source}',
     toggleLabel: 'Mostrar u ocultar el nombre',
     selected: 'Seleccionado',
     clickToSelect: 'Haz clic para elegir'
@@ -285,20 +286,12 @@ export default {
     coordinateFormat: 'Formato de coordenadas',
     coordinateFormatDesc: 'Decimal (12,34°) o grados-minutos-segundos.',
     decimal: 'Decimal',
-    baseMap: 'Mapa base',
-    baseMapDesc: 'Imágenes sobre la superficie de la Tierra.',
-    baseMaps: {
-      Satellite: 'Satélite',
-      Street: 'Calles',
-      Dark: 'Oscuro',
-      Light: 'Claro'
-    },
     brightness: 'Brillo del mapa',
     brightnessDesc: 'Oscurecer o aclarar el mapa base.',
     atmosphere: 'Atmósfera',
     atmosphereDesc: 'Brillo alrededor del borde de la Tierra.',
     lighting: 'Iluminación día / noche',
-    lightingDesc: 'Sombrear el lado nocturno. Usa más GPU.',
+    lightingDesc: 'Oscurecer el lado nocturno y mostrar las luces de las ciudades.',
     grid: 'Cuadrícula',
     gridDesc: 'Superponer líneas de latitud y longitud.',
     stars: 'Estrellas',
@@ -347,6 +340,8 @@ export default {
     fps: 'Contador de FPS',
     fpsDesc: 'Mostrar fotogramas por segundo en el globo.',
     dataSource: 'Fuente de datos',
-    dataSourceDesc: 'De dónde se cargan las órbitas (TLE). Si la fuente elegida no responde, la aplicación usa las demás. Recarga la página después de cambiarla.'
+    dataSourceDesc: 'De dónde se cargan las órbitas (TLE). Si la fuente elegida no responde, la aplicación usa las demás. Recarga la página después de cambiarla.',
+    dataCredits: 'Créditos de datos',
+    dataCreditsDesc: 'Datos orbitales e imágenes de la Tierra que usa CosmicBit.'
   }
 }

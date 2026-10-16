@@ -165,6 +165,7 @@ export default {
     toggleOrbit: 'Umlaufbahn ein/aus',
     toggleSunlight: 'Sonnenlicht und Schatten ein/aus',
     fps: '{count} FPS',
+    imageryCredit: 'Bilder: {source}',
     toggleLabel: 'Satellitenname ein/aus',
     selected: 'Ausgewählt',
     clickToSelect: 'Zum Auswählen klicken'
@@ -285,20 +286,12 @@ export default {
     coordinateFormat: 'Koordinatenformat',
     coordinateFormatDesc: 'Dezimal (12,34°) oder Grad-Minuten-Sekunden.',
     decimal: 'Dezimal',
-    baseMap: 'Basiskarte',
-    baseMapDesc: 'Bilder auf der Erdoberfläche.',
-    baseMaps: {
-      Satellite: 'Satellit',
-      Street: 'Straßen',
-      Dark: 'Dunkel',
-      Light: 'Hell'
-    },
     brightness: 'Kartenhelligkeit',
     brightnessDesc: 'Die Basiskarte abdunkeln oder aufhellen.',
     atmosphere: 'Atmosphäre',
     atmosphereDesc: 'Leuchten am Rand der Erde.',
     lighting: 'Tag- und Nachtbeleuchtung',
-    lightingDesc: 'Die Nachtseite abdunkeln. Braucht mehr GPU-Leistung.',
+    lightingDesc: 'Die Nachtseite abdunkeln und Stadtlichter zeigen.',
     grid: 'Gitternetz',
     gridDesc: 'Breiten- und Längengrade einblenden.',
     stars: 'Sterne',
@@ -347,6 +340,8 @@ export default {
     fps: 'FPS-Anzeige',
     fpsDesc: 'Bilder pro Sekunde auf dem Globus anzeigen.',
     dataSource: 'Datenquelle',
-    dataSourceDesc: 'Woher die Satellitenbahnen (TLEs) geladen werden. Ist die gewählte Quelle nicht erreichbar, nutzt die App die anderen. Nach einer Änderung die Seite neu laden.'
+    dataSourceDesc: 'Woher die Satellitenbahnen (TLEs) geladen werden. Ist die gewählte Quelle nicht erreichbar, nutzt die App die anderen. Nach einer Änderung die Seite neu laden.',
+    dataCredits: 'Quellennachweis',
+    dataCreditsDesc: 'Bahndaten und Erdbilder, die CosmicBit verwendet.'
   }
 }

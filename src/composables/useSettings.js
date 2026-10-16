@@ -9,7 +9,6 @@ export const defaultSettings = {
   // App language; starts with the browser's language when it is supported
   locale: detectLocale(),
   theme: 'light',
-  baseMap: 'Satellite',
   showAtmosphere: true,
   showGrid: false,
   distanceUnit: 'km',

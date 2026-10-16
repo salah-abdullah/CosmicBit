@@ -3,6 +3,10 @@ import App from './App.vue'
 
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
+// Space Grotesk for the CosmicBit wordmark, bundled with the app: loading it from Google
+// Fonts would send every visitor's IP address to Google
+import '@fontsource/space-grotesk/400.css'
+import '@fontsource/space-grotesk/700.css'
 import { createVuetify } from 'vuetify'
 // Vuetify has no Kurmanji messages, so its own component text falls back to English there
 import { en, de, es, fr, ar } from 'vuetify/locale'
