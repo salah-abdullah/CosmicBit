@@ -1,4 +1,5 @@
 import { useSettings } from '@/composables/useSettings'
+import { tleDetails } from '@/services/stats'
 
 const { settings } = useSettings()
 
@@ -6,9 +7,16 @@ const CACHE_PREFIX ='cosmicbit-tle-'
 const CACHE_TTL_MS = 2 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 8000
 
-const CELESTRAK = 'https://celestrak.org/NORAD/elements'
-// In dev, Vite proxies these hosts (see vite.config.js), which avoids CORS and network quirks.
-const CELESTRAK_BASES = import.meta.env.DEV ? ['/celestrak/NORAD/elements', CELESTRAK] : [CELESTRAK]
+// CelesTrak's GP API (sends CORS headers, so browsers call it directly). CelesTrak updates
+// its data every 2 hours and blocks IP addresses that download it more often.
+const CELESTRAK_GP = 'https://celestrak.org/NORAD/elements/gp.php'
+
+// A server that refused us (403 Forbidden, 429 Too Many Requests) is left alone for this
+// long, across reloads: retrying on every page load would only keep a block in place
+// (CelesTrak lifts one after 2 hours without downloads).
+const BACKOFF_PREFIX = 'cosmicbit-backoff-'
+const BACKOFF_MS = 2 * 60 * 60 * 1000
+const BACKOFF_STATUSES = [403, 429]
 
 const TLE_API = 'https://tle.ivanstanojevic.me/api/tle/'
 const TLE_API_PAGES = 5
@@ -20,8 +28,29 @@ const unreachableHosts = new Set()
 
 async function fetchResponse(url, accept) {
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: accept })
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  if (!res.ok) {
+    const error = new Error(`${res.status} ${res.statusText}`)
+    error.status = res.status
+    throw error
+  }
   return res
+}
+
+function isBackingOff(host) {
+  try {
+    const until = Number(localStorage.getItem(BACKOFF_PREFIX + host))
+    return Number.isFinite(until) && Date.now() < until
+  } catch {
+    return false
+  }
+}
+
+function startBackoff(host) {
+  try {
+    localStorage.setItem(BACKOFF_PREFIX + host, String(Date.now() + BACKOFF_MS))
+  } catch (error) {
+    console.warn('Could not save backoff for', host, error)
+  }
 }
 
 // A loader returns TLE text. `host` groups loaders that depend on the same server.
@@ -79,16 +108,14 @@ function satnogsLoader() {
   }
 }
 
+// One request per group: a second URL for the same data would count twice against CelesTrak's limit
 const SOURCE_CELESTRAK_ACTIVE = {
   key: 'active',
-  loaders: CELESTRAK_BASES.map(base => textLoader('celestrak', `${base}/active.txt`))
+  loaders: [textLoader('celestrak', `${CELESTRAK_GP}?GROUP=active&FORMAT=tle`)]
 }
 const SOURCE_CELESTRAK_STATIONS = {
   key: 'stations',
-  loaders: [
-    ...CELESTRAK_BASES.map(base => textLoader('celestrak', `${base}/stations.txt`)),
-    textLoader('celestrak', `${CELESTRAK}/gp.php?GROUP=stations&FORMAT=tle`)
-  ]
+  loaders: [textLoader('celestrak', `${CELESTRAK_GP}?GROUP=stations&FORMAT=tle`)]
 }
 const SOURCE_SATNOGS = { key: 'satnogs', loaders: [satnogsLoader()] }
 const SOURCE_POPULAR = { key: 'popular', loaders: [apiLoader()] }
@@ -134,7 +161,21 @@ function isTleBlock(name, tleLine1, tleLine2) {
   )
 }
 
-// Parses 3-line TLE blocks (name, line 1, line 2), skipping malformed entries.
+// Some feeds list a satellite more than once: SatNOGS keeps old element sets under
+// temporary ids, so the ISS appears with a years-old TLE too. Keep the newest element set
+// per catalog number, in the position of the first one.
+function keepNewestPerSatellite(satellites) {
+  const byId = new Map()
+  for (const sat of satellites) {
+    const kept = byId.get(sat.id)
+    const epochMs = tleDetails(sat.tleLine1).epochMs ?? -Infinity
+    if (!kept || epochMs > (tleDetails(kept.tleLine1).epochMs ?? -Infinity)) byId.set(sat.id, sat)
+  }
+  return [...byId.values()]
+}
+
+// Parses 3-line TLE blocks (name, line 1, line 2), skipping malformed entries and keeping
+// only the newest element set of each satellite.
 export function parseTleText(text) {
   const lines = text
     .split(/\r?\n/)
@@ -152,7 +193,7 @@ export function parseTleText(text) {
     }
   }
 
-  return parsed
+  return keepNewestPerSatellite(parsed)
 }
 
 // Returns cached text; expired entries only count when `allowStale` is set.
@@ -182,7 +223,7 @@ async function loadSource({ key, loaders }) {
   if (cached) return cached
 
   for (const loader of loaders) {
-    if (unreachableHosts.has(loader.host)) continue
+    if (unreachableHosts.has(loader.host) || isBackingOff(loader.host)) continue
     try {
       const text = await loader.run()
       if (parseTleText(text).length === 0) throw new Error('Response contained no TLE data')
@@ -190,6 +231,7 @@ async function loadSource({ key, loaders }) {
       return text
     } catch (error) {
       unreachableHosts.add(loader.host)
+      if (BACKOFF_STATUSES.includes(error.status)) startBackoff(loader.host)
       console.warn(`Failed to load satellite data from ${loader.label}:`, error)
     }
   }

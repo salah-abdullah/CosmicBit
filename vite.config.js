@@ -13,13 +13,7 @@ export default defineConfig({
   server: {
     port: 4000,
     proxy: {
-      // Dev-only: forward satellite data requests to CelesTrak
-      '/celestrak': {
-        target: 'https://celestrak.org',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/celestrak/, '')
-      },
-      // SatNOGS sends no CORS headers either
+      // Dev-only: SatNOGS sends no CORS headers (CelesTrak does, so it needs no proxy)
       '/satnogs': {
         target: 'https://db.satnogs.org',
         changeOrigin: true,
