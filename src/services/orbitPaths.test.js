@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as satellite from 'satellite.js'
 import {
   ORBIT_PASSES, PASS_SAMPLES_PER_ORBIT, RING_SAMPLES,
-  ringToEcf, sampleOrbitPasses, sampleRing, splitBySunlight
+  currentOrbitSpan, ringToEcf, sampleOrbitPasses, sampleRing, splitBySunlight
 } from './orbitPaths'
 import { ISS } from '@/test/fixtures'
 
@@ -13,8 +13,38 @@ function distanceKm(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
 
+function zAt(ms) {
+  return satellite.propagate(satrec, new Date(ms)).position.z
+}
+
+describe('currentOrbitSpan', () => {
+  const span = currentOrbitSpan(satrec, EPOCH_MS)
+  const ONE_SECOND_MS = 1000
+
+  it('starts at the last ascending node before now', () => {
+    expect(span.startMs).toBeLessThanOrEqual(EPOCH_MS)
+    expect(EPOCH_MS - span.startMs).toBeLessThan(span.periodMs)
+    expect(zAt(span.startMs - ONE_SECOND_MS)).toBeLessThan(0)
+    expect(zAt(span.startMs + ONE_SECOND_MS)).toBeGreaterThan(0)
+  })
+
+  it('lasts one period and ends near the next ascending node', () => {
+    expect(span.endMs - span.startMs).toBeCloseTo(span.periodMs)
+    expect(Math.abs(zAt(span.endMs))).toBeLessThan(50)
+  })
+
+  it('keeps the same orbit while the satellite is on it', () => {
+    const later = currentOrbitSpan(satrec, span.endMs - ONE_SECOND_MS)
+    expect(later.startMs).toBeCloseTo(span.startMs, -1)
+  })
+
+  it('returns null for an element set without a period', () => {
+    expect(currentOrbitSpan({ ...satrec, no: 0 }, EPOCH_MS)).toBeNull()
+  })
+})
+
 describe('sampleOrbitPasses', () => {
-  const passes = sampleOrbitPasses(satrec, EPOCH_MS)
+  const passes = sampleOrbitPasses(satrec, currentOrbitSpan(satrec, EPOCH_MS))
 
   it('samples the previous, current and next orbit', () => {
     expect(Object.keys(passes)).toEqual(ORBIT_PASSES.map(pass => pass.key))
@@ -35,8 +65,10 @@ describe('sampleOrbitPasses', () => {
     expect(radius).toBeLessThan(6800)
   })
 
-  it('returns null for an element set without a period', () => {
-    expect(sampleOrbitPasses({ ...satrec, no: 0 }, EPOCH_MS)).toBeNull()
+  it('starts each orbit on the equator', () => {
+    for (const key of ['current', 'next']) {
+      expect(Math.abs(passes[key].points[0].z)).toBeLessThan(50)
+    }
   })
 })
 

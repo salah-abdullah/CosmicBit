@@ -14,22 +14,31 @@
         <circle r="9" class="sun-glow" />
         <circle r="4.5" class="sun-core" />
       </g>
-      <!-- One orbit, drawn as short pieces so each can fade: the ends dissolve instead of stopping -->
+      <!-- The orbits, drawn as short pieces so each can fade: the ends dissolve instead of stopping.
+           Previous and next are thin and dashed underneath; the current orbit is bold on top. -->
       <path
-        v-for="(piece, index) in pieces"
-        :key="`halo-${index}`"
-        :d="piece.d"
-        class="track-halo"
-        :stroke-opacity="piece.opacity * HALO_OPACITY"
-      />
-      <path
-        v-for="(piece, index) in pieces"
-        :key="`line-${index}`"
+        v-for="(piece, index) in sidePieces"
+        :key="`side-${index}`"
         :d="piece.d"
         class="track-line"
         :stroke="piece.pass.color"
         :stroke-opacity="piece.opacity"
-        :stroke-width="piece.pass.key === 'current' ? 2.8 : 2"
+        :stroke-width="SIDE_WIDTH"
+      />
+      <path
+        v-for="(piece, index) in currentPieces"
+        :key="`halo-${index}`"
+        :d="piece.d"
+        class="track-halo"
+        :stroke-opacity="HALO_OPACITY"
+      />
+      <path
+        v-for="(piece, index) in currentPieces"
+        :key="`line-${index}`"
+        :d="piece.d"
+        class="track-line"
+        :stroke="piece.pass.color"
+        :stroke-width="CURRENT_WIDTH"
       />
       <g
         v-for="dot in fleetDots"
@@ -50,7 +59,11 @@
 
     <ul class="legend" :aria-label="t('mission.mapLegend')">
       <li v-for="pass in PASSES" :key="pass.key">
-        <span class="legend-line" :style="{ background: pass.color }" />
+        <span
+          class="legend-line"
+          :class="{ dashed: pass.key !== 'current' }"
+          :style="{ '--c': pass.color }"
+        />
         {{ t(pass.labelKey) }}
       </li>
       <li>
@@ -69,9 +82,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { subsolarPoint, terminatorLatitude } from '@/services/sun'
+import { crossesAntimeridian, crossingLat } from '@/services/groundTrack'
 
 const props = defineProps({
-  // [lat, lon, t] samples in degrees, t from -1 (past) through 0 (now) to 1 (future)
+  // [lat, lon, t] samples in degrees from useLiveSatellite(): t < 0 is the previous orbit,
+  // 0 … 1 the current one and t > 1 the next one
   track: { type: Array, default: () => [] },
   position: { type: Object, default: null },
   label: { type: String, default: 'satellite' },
@@ -92,11 +107,11 @@ const MAX_LAT = 90
 const VIEW_MAX_LAT = 80
 const VIEW_TOP = ((MAX_LAT - VIEW_MAX_LAT) / (2 * MAX_LAT)) * MAP_HEIGHT
 const VIEW_HEIGHT = (VIEW_MAX_LAT / MAX_LAT) * MAP_HEIGHT
-const ANTIMERIDIAN_JUMP_DEG = 180
+const MAP_EDGE_LON = 180
 const HALO_OPACITY = 0.45
-const PASS_EDGE = 0.5 // the current orbit runs from half an orbit ago to half an orbit ahead
-const TRACK_END = 1.5 // the track spans ±1.5 orbits
-const FADE_SPAN = 0.3 // orbits over which each outer end fades out
+const CURRENT_WIDTH = 2.8
+const SIDE_WIDTH = 1.4
+const DASH_PIECES = 2 // track samples per dash and per gap of the previous and next orbit
 // The terminator moves a quarter of a degree per minute, so a slow refresh is plenty
 const NIGHT_REFRESH_MS = 30000
 const NIGHT_BLUR = 3
@@ -106,9 +121,9 @@ const NIGHT_LON_TO = 200
 const NIGHT_LON_STEP = 4
 // Same colors as the globe: grey previous orbit, yellow current, green next
 const PASSES = [
-  { key: 'past', labelKey: 'passes.previous', color: '#b0bec5', opacity: 0.85 },
+  { key: 'past', labelKey: 'passes.previous', color: '#b0bec5', opacity: 0.7 },
   { key: 'current', labelKey: 'passes.current', color: '#ffd600', opacity: 1 },
-  { key: 'next', labelKey: 'passes.next', color: '#69f0ae', opacity: 0.9 }
+  { key: 'next', labelKey: 'passes.next', color: '#69f0ae', opacity: 0.8 }
 ]
 function project(lat, lon) {
   const clamped = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat))
@@ -118,22 +133,18 @@ function project(lat, lon) {
   }
 }
 
-// Latitude where the line between two samples crosses the antimeridian (lon 180 / -180)
-function crossingLat([lat1, lon1], [lat2, lon2]) {
-  const isEastbound = lon1 > 0 // leaves at +180 and re-enters at -180
-  const lon2Unwrapped = isEastbound ? lon2 + 360 : lon2 - 360
-  const t = ((isEastbound ? 180 : -180) - lon1) / (lon2Unwrapped - lon1)
-  return lat1 + t * (lat2 - lat1)
-}
-
 function point({ x, y }, command) {
   return `${command}${x.toFixed(1)} ${y.toFixed(1)}`
+}
+
+function isOnEdge(sample) {
+  return Math.abs(sample[1]) === MAP_EDGE_LON
 }
 
 // SVG path between two samples; a pair that wraps around the antimeridian becomes
 // two strokes that each run to the map edge.
 function piecePath(a, b) {
-  if (Math.abs(b[1] - a[1]) <= ANTIMERIDIAN_JUMP_DEG) {
+  if (!crossesAntimeridian(a, b)) {
     return `${point(project(a[0], a[1]), 'M')} ${point(project(b[0], b[1]), 'L')}`
   }
   const edgeLat = crossingLat(a, b)
@@ -146,31 +157,30 @@ function piecePath(a, b) {
   ].join(' ')
 }
 
-// Which orbit a time offset (in orbits from now) belongs to.
+// Which orbit a track time belongs to.
 function passAt(t) {
-  if (t < -PASS_EDGE) return PASSES[0]
-  if (t > PASS_EDGE) return PASSES[2]
+  if (t < 0) return PASSES[0]
+  if (t > 1) return PASSES[2]
   return PASSES[1]
 }
 
-// Only the far ends of the previous and next orbit fade out, so the line dissolves
-// instead of stopping; everything else is fully drawn.
-function opacityAt(t) {
-  const distanceFromEnd = TRACK_END - Math.abs(t)
-  return Math.max(0, Math.min(1, distanceFromEnd / FADE_SPAN)) * passAt(t).opacity
-}
-
-// Track samples are [lat, lon, t] with t in orbits from now.
+// Track samples are [lat, lon, t] (see the track prop). Previous and next orbit pieces are
+// dashed by leaving out every other run of DASH_PIECES. A jump from one map edge straight to
+// the other is where one orbit hands over to the next, so nothing is drawn there.
 const pieces = computed(() => {
   const result = []
   for (let i = 1; i < props.track.length; i++) {
     const a = props.track[i - 1]
     const b = props.track[i]
-    const t = (a[2] + b[2]) / 2
-    result.push({ d: piecePath(a, b), opacity: opacityAt(t), pass: passAt(t) })
+    if (isOnEdge(a) && isOnEdge(b)) continue
+    const pass = passAt((a[2] + b[2]) / 2)
+    const isGap = pass.key !== 'current' && Math.floor(i / DASH_PIECES) % 2 === 1
+    if (!isGap) result.push({ d: piecePath(a, b), opacity: pass.opacity, pass })
   }
   return result
 })
+const sidePieces = computed(() => pieces.value.filter(piece => piece.pass.key !== 'current'))
+const currentPieces = computed(() => pieces.value.filter(piece => piece.pass.key === 'current'))
 
 const nowMs = ref(Date.now())
 let nightTimer = null
@@ -284,6 +294,12 @@ svg {
   width: 16px;
   height: 3px;
   border-radius: 2px;
+  background: var(--c);
+}
+
+.legend-line.dashed {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px);
 }
 
 .legend-dot {

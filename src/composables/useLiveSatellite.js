@@ -1,13 +1,28 @@
 import { ref, shallowRef, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as satellite from 'satellite.js'
-import { orbitPeriodMinutes } from '@/services/stats'
+import { ORBIT_PASSES, currentOrbitSpan } from '@/services/orbitPaths'
+import { sweepTrack } from '@/services/groundTrack'
 
 const UPDATE_INTERVAL_MS = 1000
-// The ground track covers the previous, current and next orbit: from 1.5 orbits ago to 1.5 ahead
-const TRACK_HALF_SPAN_ORBITS = 1.5
 const TRACK_SAMPLES_PER_ORBIT = 120
-const MS_PER_MINUTE = 60000
-const TRACK_REBUILD_TICKS = 15 // seconds between track rebuilds
+// A low orbit sweeps from map edge to map edge in about 1.07 orbits, so ±2.5 orbits around now
+// hold the previous, current and next sweep. Longer sweeps (GPS, GEO) use node-to-node orbits.
+const SWEEP_WINDOW_ORBITS = 2.5
+const MAX_SWEEP_ORBITS = 1.5
+// Fallback: the previous, current and next orbit, node to node
+const NODE_TRACK_FROM = ORBIT_PASSES[0].from
+const NODE_TRACK_TO = ORBIT_PASSES.at(-1).to
+
+// [lat, lon, t] samples from `fromOrbits` to `toOrbits` periods after `startMs`
+function sampleTrack(satrec, startMs, periodMs, fromOrbits, toOrbits) {
+  const points = []
+  for (let i = fromOrbits * TRACK_SAMPLES_PER_ORBIT; i <= toOrbits * TRACK_SAMPLES_PER_ORBIT; i++) {
+    const t = i / TRACK_SAMPLES_PER_ORBIT
+    const sample = sampleAt(satrec, new Date(startMs + t * periodMs))
+    if (sample) points.push([sample.lat, sample.lon, t])
+  }
+  return points
+}
 
 function normalizeLongitude(degrees) {
   return ((((degrees + 180) % 360) + 360) % 360) - 180
@@ -28,35 +43,39 @@ export function sampleAt(satrec, date) {
 }
 
 // Live position (updated every second) and a three-orbit ground track for one satellite.
-// Track points are [lat, lon, t], where t is time from now in orbits (-1.5 … 1.5):
-// t < -0.5 is the previous orbit, -0.5 … 0.5 the current one, t > 0.5 the next one.
+// For the flat map each orbit runs from one map edge (the antimeridian) to the other, so it is
+// one unbroken line; slow tracks that take longer than MAX_SWEEP_ORBITS use node-to-node orbits.
+// Track points are [lat, lon, t] with t from -1 to 2: t < 0 is the previous orbit, 0 … 1 the
+// current one, t > 1 the next one.
 // `getSatellite` is a getter returning `{ tleLine1, tleLine2 }` or a falsy value.
 export function useLiveSatellite(getSatellite) {
   const live = ref(null)
   const track = shallowRef([])
   let satrec = null
+  let trackEndMs = null // when the current orbit ends and the track must be rebuilt
   let timer = null
-  let ticks = 0
 
   function refresh() {
     live.value = satrec ? sampleAt(satrec, new Date()) : null
   }
 
   function buildTrack() {
-    const periodMin = orbitPeriodMinutes(satrec)
-    if (!periodMin) {
+    const nowMs = Date.now()
+    const span = satrec ? currentOrbitSpan(satrec, nowMs) : null
+    if (!span) {
       track.value = []
+      trackEndMs = null
       return
     }
-    const now = Date.now()
-    const half = TRACK_HALF_SPAN_ORBITS * TRACK_SAMPLES_PER_ORBIT
-    const points = []
-    for (let i = -half; i <= half; i++) {
-      const t = i / TRACK_SAMPLES_PER_ORBIT
-      const sample = sampleAt(satrec, new Date(now + t * periodMin * MS_PER_MINUTE))
-      if (sample) points.push([sample.lat, sample.lon, t])
+    const samples = sampleTrack(satrec, nowMs, span.periodMs, -SWEEP_WINDOW_ORBITS, SWEEP_WINDOW_ORBITS)
+    const sweeps = sweepTrack(samples, MAX_SWEEP_ORBITS)
+    if (sweeps) {
+      track.value = sweeps.track
+      trackEndMs = nowMs + sweeps.endOrbits * span.periodMs
+      return
     }
-    track.value = points
+    track.value = sampleTrack(satrec, span.startMs, span.periodMs, NODE_TRACK_FROM, NODE_TRACK_TO)
+    trackEndMs = span.endMs
   }
 
   watch(getSatellite, (sat) => {
@@ -68,9 +87,8 @@ export function useLiveSatellite(getSatellite) {
   onMounted(() => {
     timer = setInterval(() => {
       refresh()
-      // Re-centre the track on the moving satellite every so often
-      ticks = (ticks + 1) % TRACK_REBUILD_TICKS
-      if (ticks === 0) buildTrack()
+      // The current orbit has ended: it becomes the previous one
+      if (trackEndMs !== null && Date.now() >= trackEndMs) buildTrack()
     }, UPDATE_INTERVAL_MS)
   })
 

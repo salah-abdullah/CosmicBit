@@ -34,7 +34,7 @@ import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
 import { orbitPeriodMinutes } from '@/services/stats'
 import { sunDirection } from '@/services/sun'
-import { ORBIT_PASSES, ringToEcf, sampleOrbitPasses, sampleRing, splitBySunlight } from '@/services/orbitPaths'
+import { ORBIT_PASSES, currentOrbitSpan, ringToEcf, sampleOrbitPasses, sampleRing, splitBySunlight } from '@/services/orbitPaths'
 import { EARTH_RADIUS_KM, ecfDirectionToScene, ecfKmToScene, isBehindEarth } from '@/utils/globeCoords'
 import { createSimClock } from '@/utils/simClock'
 import { formatCount } from '@/utils/format'
@@ -62,8 +62,6 @@ const EARTH_VIEW = { lat: 20, lng: 0, altitude: 20000 / EARTH_RADIUS_KM }
 const RESET_TRANSITION_MS = 1000
 const FOCUS_RANGE_KM = 6000
 const FOCUS_TRANSITION_MS = 1200
-// Re-centre the passes once the satellite has moved a tenth of an orbit from the middle
-const PASS_RECENTRE_SHARE = 0.1
 // Earth turns ~0.004° per second, so re-rotating the ring and moving the Sun once per
 // simulated second is plenty
 const RING_REFRESH_MS = 1000
@@ -114,7 +112,7 @@ let stars = null
 let resizeObserver = null
 let frameId = null
 // The selected satellite and its cached orbit samples
-let selected = null // { id, satrec, periodMs, passes, centreMs, ring, ringEpochMs, ringDrawnAtMs }
+let selected = null // { id, satrec, periodMs, passes, passSpan, ring, ringEpochMs, ringDrawnAtMs }
 let isOrbitStale = true
 const markerPosition = new THREE.Vector3()
 let hasMarker = false
@@ -231,18 +229,19 @@ function selectSatellite(sat) {
     satrec,
     periodMs: periodMin ? periodMin * MS_PER_MINUTE : null,
     passes: null,
-    centreMs: null,
+    passSpan: null,
     ring: null,
     ringEpochMs: null,
     ringDrawnAtMs: null
   }
 }
 
-// Keeps the satellite near the middle of the current orbit as the clock runs
+// Resamples the passes whenever the clock leaves the current orbit (node to node)
 function updatePasses(nowMs) {
-  if (selected.passes && Math.abs(nowMs - selected.centreMs) <= selected.periodMs * PASS_RECENTRE_SHARE) return false
-  selected.centreMs = nowMs
-  selected.passes = sampleOrbitPasses(selected.satrec, nowMs)
+  const span = selected.passSpan
+  if (selected.passes && nowMs >= span.startMs && nowMs < span.endMs) return false
+  selected.passSpan = currentOrbitSpan(selected.satrec, nowMs)
+  selected.passes = sampleOrbitPasses(selected.satrec, selected.passSpan)
   return true
 }
 

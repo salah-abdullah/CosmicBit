@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import * as satellite from 'satellite.js'
 import { DEFAULT_POWER, simulateBattery, summarizeBattery } from './battery'
 import { orbitPowerProfile } from './power'
+import { currentOrbitSpan } from './orbitPaths'
 import { ISS } from '@/test/fixtures'
+
+const MS_PER_MINUTE = 60000
 
 const POWER = { capacityWh: 100, loadW: 50, solarW: 150 }
 const STEP_MINUTES = 6 // 0.1 h
@@ -71,12 +74,16 @@ describe('orbitPowerProfile', () => {
   const satrec = satellite.twoline2satrec(ISS.tleLine1, ISS.tleLine2)
   const epochMs = Date.parse('2008-09-20T12:25:40Z')
 
-  it('covers three orbits with "now" in the middle', () => {
+  it('covers the previous, current and next orbit, node to node, with a sample on "now"', () => {
     const profile = orbitPowerProfile(satrec, epochMs)
-    expect(profile.minutes).toHaveLength(541)
-    expect(profile.nowIndex).toBe(270)
+    const span = currentOrbitSpan(satrec, epochMs)
+    const stepMinutes = span.periodMs / MS_PER_MINUTE / 180
+    const startMinutes = (span.startMs - span.periodMs - epochMs) / MS_PER_MINUTE
+    const endMinutes = (span.endMs + span.periodMs - epochMs) / MS_PER_MINUTE
     expect(profile.minutes[profile.nowIndex]).toBe(0)
-    expect(profile.minutes[0]).toBeCloseTo(-1.5 * 91.6, 0)
+    expect(Math.abs(profile.minutes[0] - startMinutes)).toBeLessThanOrEqual(stepMinutes / 2)
+    expect(Math.abs(profile.minutes.at(-1) - endMinutes)).toBeLessThanOrEqual(stepMinutes / 2)
+    expect(profile.percents).toHaveLength(profile.minutes.length)
   })
 
   it('charges and drains with the default power budget', () => {
