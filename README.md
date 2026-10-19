@@ -7,12 +7,7 @@ Real-time satellite tracker in the browser. CosmicBit loads thousands of live or
 
 Built with **Vue 3**, **Vuetify 3**, **globe.gl** / **three.js** and **satellite.js**. Client-only: no backend.
 
-<!--
-Screenshots: save them in docs/screenshots/ and uncomment.
-![Globe: live sky](docs/screenshots/globe.png)
-![Dashboard](docs/screenshots/home.png)
-![Satellite detail](docs/screenshots/detail.png)
--->
+![CosmicBit showcase: live globe, dashboard, catalog and mission control](docs/screenshots/showcase.gif)
 
 ## Features
 
