@@ -61,10 +61,10 @@ describe('loadSatellites backoff', () => {
     localStorage.clear()
     clearTleCache()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    // CelesTrak blocks us; every other source has the ISS
+    // CelesTrak blocks us; SatNOGS has the ISS
     vi.stubGlobal('fetch', vi.fn(async (url) => String(url).includes('celestrak.org')
       ? new Response('Forbidden', { status: 403, statusText: 'Forbidden' })
-      : new Response(toTleText([ISS]))))
+      : new Response(JSON.stringify([{ tle0: ISS.name, tle1: ISS.tleLine1, tle2: ISS.tleLine2 }]))))
   })
 
   afterEach(() => {
@@ -96,10 +96,10 @@ describe('buildSources', () => {
   const keys = provider => buildSources(provider).map(source => source.key)
 
   it('starts with CelesTrak and falls back to SatNOGS', () => {
-    expect(keys('celestrak')).toEqual(['active', 'stations', 'satnogs', 'popular', 'amsat', 'iss'])
+    expect(keys('celestrak')).toEqual(['active', 'stations', 'satnogs'])
   })
 
   it('starts with SatNOGS when it is the chosen provider', () => {
-    expect(keys('satnogs')).toEqual(['satnogs', 'active', 'stations', 'popular', 'amsat', 'iss'])
+    expect(keys('satnogs')).toEqual(['satnogs', 'active', 'stations'])
   })
 })

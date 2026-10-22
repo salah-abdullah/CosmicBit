@@ -1,0 +1,53 @@
+import { isBackingOff, startBackoff, readCache, writeCache, BACKOFF_STATUSES } from '@/services/tleCache'
+import { parseTleText } from '@/services/tle'
+import { SOURCE_CELESTRAK_ACTIVE, SOURCE_CELESTRAK_STATIONS } from '@/services/tleSourceCelestrak'
+import { SOURCE_SATNOGS } from '@/services/tleSourceSatnogs'
+
+const FETCH_TIMEOUT_MS = 8000
+
+// Hosts that already timed out or failed this session; later sources on them are skipped
+// so a dead host doesn't make every page wait again.
+export const unreachableHosts = new Set()
+
+export async function fetchResponse(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+  if (!res.ok) {
+    const error = new Error(`${res.status} ${res.statusText}`)
+    error.status = res.status
+    throw error
+  }
+  return res
+}
+
+export const DATA_SOURCES = ['celestrak', 'satnogs']
+
+// The preferred provider goes first; everything after it is a fallback, tried in order.
+export function buildSources(provider) {
+  return provider === 'satnogs'
+    ? [SOURCE_SATNOGS, SOURCE_CELESTRAK_ACTIVE, SOURCE_CELESTRAK_STATIONS]
+    : [SOURCE_CELESTRAK_ACTIVE, SOURCE_CELESTRAK_STATIONS, SOURCE_SATNOGS]
+}
+
+export async function loadSource({ key, loaders }) {
+  const cached = readCache(key)
+  if (cached) return cached
+
+  for (const loader of loaders) {
+    if (unreachableHosts.has(loader.host) || isBackingOff(loader.host)) continue
+    try {
+      const text = await loader.run()
+      if (parseTleText(text).length === 0) throw new Error('Response contained no TLE data')
+      writeCache(key, text)
+      return text
+    } catch (error) {
+      unreachableHosts.add(loader.host)
+      if (BACKOFF_STATUSES.includes(error.status)) startBackoff(loader.host)
+      console.warn(`Failed to load satellite data from ${loader.label}:`, error)
+    }
+  }
+
+  // Every loader failed: an expired copy is better than nothing.
+  const stale = readCache(key, { allowStale: true })
+  if (stale) return stale
+  throw new Error(`No data available for ${key}`)
+}
