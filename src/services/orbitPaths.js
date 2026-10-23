@@ -1,11 +1,26 @@
 import * as satellite from 'satellite.js'
 import { orbitPeriodMinutes } from '@/services/stats'
-import { isSunlit, sunlitRuns } from '@/services/sun'
+import { isSunlit, groupSunlitRuns } from '@/services/sun'
 
-// Orbit lines for the globe, in Earth-fixed (ECF) km, with a sunlit flag per sample.
+/**
+ * Orbit paths for the globe.
+ *
+ * One revolution runs from one ascending-node crossing (equator heading north,
+ * i.e. ECI z going from negative to positive) to the next.
+ *
+ * Two shapes of path are produced (set by the `orbitStyle` setting):
+ *   passes — three real revolutions (previous / current / next) in Earth-fixed
+ *            coordinates, each drifting west because Earth turns under the orbit
+ *   ring   — one revolution in inertial coordinates, rotated into Earth-fixed at
+ *            the current moment; a closed loop
+ *
+ * Each sample carries a sunlit flag (from sun.js) for colouring on the globe.
+ *
+ * Finding the current revolution: scan backward from `now` in small steps for
+ * a sign change in z, then bisect to pin down the exact crossing.
+ */
 
 const MS_PER_MINUTE = 60000
-export const RING_SAMPLES = 360
 export const PASS_SAMPLES_PER_ORBIT = 180
 // Orbit windows in periods from the start of the current orbit (its last ascending node);
 // they share end points so the line is continuous
@@ -14,9 +29,9 @@ export const ORBIT_PASSES = [
   { key: 'current', from: 0, to: 1 },
   { key: 'next', from: 1, to: 2 }
 ]
-// Steps per period when searching back for the ascending node, then bisection rounds
-// (a 90-minute orbit in 180 steps is 30 s per step; 20 halvings bring that below a millisecond)
-const NODE_SEARCH_STEPS = 180
+// Coarse scan + bisection parameters for the ascending-node search.
+// A 90-minute orbit in 180 steps is 30 s per step; 20 halvings bring that below a millisecond.
+const NODE_SCAN_STEPS_PER_PERIOD = 180
 const NODE_BISECTIONS = 20
 // Share of a period past the expected next node to search back from when looking for it
 const NEXT_NODE_MARGIN = 0.1
@@ -25,17 +40,18 @@ function isFiniteVector(vector) {
   return Boolean(vector) && [vector.x, vector.y, vector.z].every(Number.isFinite)
 }
 
-// Distance north (+) or south (-) of the equatorial plane (ECI z, km) at `ms`, or null
-function zAt(satrec, ms) {
+// Distance north (+) or south (-) of the equatorial plane (ECI z, km) at `ms`, or null.
+// z > 0 means the satellite is in the northern hemisphere; z = 0 is on the equator.
+function eciZAt(satrec, ms) {
   const z = satellite.propagate(satrec, new Date(ms))?.position?.z
   return Number.isFinite(z) ? z : null
 }
 
-// Narrows a south-to-north crossing between `belowMs` (z < 0) and `aboveMs` (z >= 0)
-function bisectNode(satrec, belowMs, aboveMs) {
+// Narrows a south-to-north crossing between `belowMs` (z < 0) and `aboveMs` (z >= 0).
+function bisectEquatorCrossing(satrec, belowMs, aboveMs) {
   for (let i = 0; i < NODE_BISECTIONS; i++) {
     const midMs = (belowMs + aboveMs) / 2
-    const z = zAt(satrec, midMs)
+    const z = eciZAt(satrec, midMs)
     if (z === null) break
     if (z < 0) belowMs = midMs
     else aboveMs = midMs
@@ -46,15 +62,15 @@ function bisectNode(satrec, belowMs, aboveMs) {
 // Time of the last ascending node (equator crossed heading north) at or before `nowMs`,
 // or null when propagation fails or there is no crossing within one period.
 function lastAscendingNodeMs(satrec, nowMs, periodMs) {
-  const stepMs = periodMs / NODE_SEARCH_STEPS
+  const stepMs = periodMs / NODE_SCAN_STEPS_PER_PERIOD
   let laterMs = nowMs
-  let laterZ = zAt(satrec, laterMs)
+  let laterZ = eciZAt(satrec, laterMs)
   if (laterZ === null) return null
-  for (let i = 1; i <= NODE_SEARCH_STEPS + 1; i++) {
+  for (let i = 1; i <= NODE_SCAN_STEPS_PER_PERIOD + 1; i++) {
     const earlierMs = nowMs - i * stepMs
-    const earlierZ = zAt(satrec, earlierMs)
+    const earlierZ = eciZAt(satrec, earlierMs)
     if (earlierZ === null) return null
-    if (earlierZ < 0 && laterZ >= 0) return bisectNode(satrec, earlierMs, laterMs)
+    if (earlierZ < 0 && laterZ >= 0) return bisectEquatorCrossing(satrec, earlierMs, laterMs)
     laterMs = earlierMs
     laterZ = earlierZ
   }
@@ -69,15 +85,20 @@ export function currentOrbitSpan(satrec, nowMs) {
   const periodMin = orbitPeriodMinutes(satrec)
   if (!periodMin) return null
   const meanPeriodMs = periodMin * MS_PER_MINUTE
-  const startMs = lastAscendingNodeMs(satrec, nowMs, meanPeriodMs)
-  if (startMs === null) {
+
+  // Start of the current revolution: the most recent ascending node.
+  const currentStartMs = lastAscendingNodeMs(satrec, nowMs, meanPeriodMs)
+  if (currentStartMs === null) {
     return { startMs: nowMs - meanPeriodMs / 2, endMs: nowMs + meanPeriodMs / 2, periodMs: meanPeriodMs }
   }
-  // The next node is the last one before a little more than a period from now
-  const searchFromMs = startMs + meanPeriodMs * (1 + NEXT_NODE_MARGIN)
-  const nextMs = lastAscendingNodeMs(satrec, searchFromMs, meanPeriodMs)
-  const endMs = nextMs > startMs ? nextMs : startMs + meanPeriodMs
-  return { startMs, endMs, periodMs: endMs - startMs }
+
+  // End of the current revolution = start of the next. Search backward from just past
+  // one full period, so the ascending-node scan brackets the right crossing.
+  const searchFromMs = currentStartMs + meanPeriodMs * (1 + NEXT_NODE_MARGIN)
+  const nextStartMs = lastAscendingNodeMs(satrec, searchFromMs, meanPeriodMs)
+  const endMs = nextStartMs > currentStartMs ? nextStartMs : currentStartMs + meanPeriodMs
+
+  return { startMs: currentStartMs, endMs, periodMs: endMs - currentStartMs }
 }
 
 // Samples from `fromPeriods` to `toPeriods` orbits after `startMs`: { points, litFlags }
@@ -106,41 +127,11 @@ export function sampleOrbitPasses(satrec, { startMs, periodMs }) {
   )
 }
 
-// One revolution from `epochMs` in the inertial (ECI) frame, which is a closed ellipse:
-// { eci: [...], litFlags: [...] }, or null for decayed or malformed element sets.
-export function sampleRing(satrec, epochMs) {
-  const periodMin = orbitPeriodMinutes(satrec)
-  if (!periodMin) return null
-  const eci = []
-  const litFlags = []
-  for (let i = 0; i < RING_SAMPLES; i++) {
-    const date = new Date(epochMs + (i / RING_SAMPLES) * periodMin * MS_PER_MINUTE)
-    const position = satellite.propagate(satrec, date)?.position
-    if (!isFiniteVector(position)) continue
-    eci.push(position)
-    litFlags.push(isSunlit(position, date))
-  }
-  return { eci, litFlags }
-}
-
-// The ring rotated into Earth-fixed coordinates at `date`, closed back to its first point,
-// so it stays still in space while the Earth turns beneath it.
-export function ringToEcf(ring, date) {
-  const gmst = satellite.gstime(date)
-  const points = ring.eci.map(eci => satellite.eciToEcf(eci, gmst))
-  const litFlags = [...ring.litFlags]
-  if (points.length > 1) {
-    points.push(points[0])
-    litFlags.push(litFlags[0])
-  }
-  return { points, litFlags }
-}
-
 // Splits a sampled line into [{ isSunlit, points }] pieces. Neighbouring pieces share their
 // boundary sample so there are no gaps. With `isEnabled` false the whole line is one sunlit piece.
 export function splitBySunlight({ points, litFlags }, isEnabled = true) {
   if (!isEnabled) return points.length > 1 ? [{ isSunlit: true, points }] : []
-  return sunlitRuns(litFlags)
+  return groupSunlitRuns(litFlags)
     .map(({ isSunlit: isLit, start, end }) => ({ isSunlit: isLit, points: points.slice(start, end + 1) }))
     .filter(piece => piece.points.length > 1)
 }

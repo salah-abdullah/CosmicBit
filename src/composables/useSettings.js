@@ -2,7 +2,7 @@ import { reactive, watch } from 'vue'
 import { SUPPORTED_LOCALES, detectLocale } from '@/i18n/locales'
 
 const STORAGE_KEY = 'cosmicbit-settings'
-const ORBIT_STYLES = ['passes', 'ring']
+const ORBIT_STYLES = ['passes']
 export const MAX_WATCHED = 12
 
 export const defaultSettings = {
@@ -22,7 +22,6 @@ export const defaultSettings = {
   imageryBrightness: 1,
   orbitColor: 'Yellow',
   orbitWidth: 4,
-  // 'passes': previous, current and next orbit over the ground; 'ring': the closed orbit as seen from space
   orbitStyle: 'passes',
   // Colour the parts of the orbit where the satellite is in Earth's shadow
   showSunlight: true,

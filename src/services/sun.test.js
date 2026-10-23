@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import * as satellite from 'satellite.js'
-import { isInEarthShadow, isSunlit, subsolarPoint, sunDirection, sunlitRuns, terminatorLatitude } from './sun'
+import { groupSunlitRuns, isInEarthShadow, isSunlit, subsolarPoint, sunDirectionECI, terminatorLatitude } from './sun'
 import { ISS } from '@/test/fixtures'
 
 const MARCH_EQUINOX_2024 = new Date('2024-03-20T03:06:00Z')
 const JUNE_SOLSTICE_2024 = new Date('2024-06-20T20:51:00Z')
 const GEO_RADIUS_KM = 42164
 
-describe('sunDirection', () => {
+describe('sunDirectionECI', () => {
   it('points along the x axis at the March equinox', () => {
-    const sun = sunDirection(MARCH_EQUINOX_2024)
+    const sun = sunDirectionECI(MARCH_EQUINOX_2024)
     expect(sun.x).toBeCloseTo(1, 3)
     expect(sun.y).toBeCloseTo(0, 2)
     expect(sun.z).toBeCloseTo(0, 2)
   })
 
   it('is tilted by the obliquity at the June solstice', () => {
-    const sun = sunDirection(JUNE_SOLSTICE_2024)
+    const sun = sunDirectionECI(JUNE_SOLSTICE_2024)
     expect(sun.x).toBeCloseTo(0, 2)
     expect(sun.y).toBeCloseTo(Math.cos(23.44 * Math.PI / 180), 2)
     expect(sun.z).toBeCloseTo(Math.sin(23.44 * Math.PI / 180), 2)
   })
 
   it('returns a unit vector', () => {
-    const { x, y, z } = sunDirection(new Date('2026-10-14T12:00:00Z'))
+    const { x, y, z } = sunDirectionECI(new Date('2026-10-14T12:00:00Z'))
     expect(Math.hypot(x, y, z)).toBeCloseTo(1, 10)
   })
 })
@@ -96,13 +96,13 @@ describe('isInEarthShadow', () => {
 describe('isSunlit', () => {
   // Geostationary satellites only pass through the shadow around the equinoxes
   it('puts a geostationary satellite opposite the Sun in eclipse at the equinox', () => {
-    const sun = sunDirection(MARCH_EQUINOX_2024)
+    const sun = sunDirectionECI(MARCH_EQUINOX_2024)
     const midnight = { x: -sun.x * GEO_RADIUS_KM, y: -sun.y * GEO_RADIUS_KM, z: 0 }
     expect(isSunlit(midnight, MARCH_EQUINOX_2024)).toBe(false)
   })
 
   it('keeps a geostationary satellite sunlit at the solstice', () => {
-    const sun = sunDirection(JUNE_SOLSTICE_2024)
+    const sun = sunDirectionECI(JUNE_SOLSTICE_2024)
     const norm = Math.hypot(sun.x, sun.y)
     const midnight = { x: (-sun.x / norm) * GEO_RADIUS_KM, y: (-sun.y / norm) * GEO_RADIUS_KM, z: 0 }
     expect(isSunlit(midnight, JUNE_SOLSTICE_2024)).toBe(true)
@@ -122,17 +122,17 @@ describe('isSunlit', () => {
   })
 })
 
-describe('sunlitRuns', () => {
+describe('groupSunlitRuns', () => {
   it('returns nothing for no samples', () => {
-    expect(sunlitRuns([])).toEqual([])
+    expect(groupSunlitRuns([])).toEqual([])
   })
 
   it('keeps a constant sequence as one run', () => {
-    expect(sunlitRuns([true, true, true])).toEqual([{ isSunlit: true, start: 0, end: 2 }])
+    expect(groupSunlitRuns([true, true, true])).toEqual([{ isSunlit: true, start: 0, end: 2 }])
   })
 
   it('shares the boundary sample between neighbouring runs', () => {
-    expect(sunlitRuns([true, true, false, false, true])).toEqual([
+    expect(groupSunlitRuns([true, true, false, false, true])).toEqual([
       { isSunlit: true, start: 0, end: 2 },
       { isSunlit: false, start: 2, end: 4 },
       { isSunlit: true, start: 4, end: 4 }

@@ -11,7 +11,7 @@ import annotationPlugin from 'chartjs-plugin-annotation'
 import { Line } from 'vue-chartjs'
 import '@/plugins/chart'
 import { useChartTheme } from '@/composables/useChartTheme'
-import { sunlitRuns } from '@/services/sun'
+import { groupSunlitRuns } from '@/services/sun'
 import { formatCount, formatFixed } from '@/utils/format'
 
 ChartJS.register(annotationPlugin)
@@ -44,7 +44,7 @@ const chartData = computed(() => ({
 const annotations = computed(() => {
   const { minutes, litFlags } = props.profile
   const boxes = Object.fromEntries(
-    sunlitRuns(litFlags)
+    groupSunlitRuns(litFlags)
       .filter(run => !run.isSunlit)
       .map((run, index) => [`shadow${index}`, {
         type: 'box',

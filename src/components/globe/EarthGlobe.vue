@@ -33,8 +33,8 @@ import * as satellite from 'satellite.js'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
 import { orbitPeriodMinutes } from '@/services/stats'
-import { sunDirection } from '@/services/sun'
-import { ORBIT_PASSES, currentOrbitSpan, ringToEcf, sampleOrbitPasses, sampleRing, splitBySunlight } from '@/services/orbitPaths'
+import { sunDirectionECI } from '@/services/sun'
+import { ORBIT_PASSES, currentOrbitSpan, sampleOrbitPasses, splitBySunlight } from '@/services/orbitPaths'
 import { EARTH_RADIUS_KM, ecfDirectionToScene, ecfKmToScene, isBehindEarth } from '@/utils/globeCoords'
 import { createSimClock } from '@/utils/simClock'
 import { formatCount } from '@/utils/format'
@@ -62,9 +62,6 @@ const EARTH_VIEW = { lat: 20, lng: 0, altitude: 20000 / EARTH_RADIUS_KM }
 const RESET_TRANSITION_MS = 1000
 const FOCUS_RANGE_KM = 6000
 const FOCUS_TRANSITION_MS = 1200
-// Earth turns ~0.004° per second, so re-rotating the ring and moving the Sun once per
-// simulated second is plenty
-const RING_REFRESH_MS = 1000
 const SUN_REFRESH_MS = 1000
 const CLICK_TOLERANCE_PX = 5
 const MARKER_PICK_PADDING_PX = 4
@@ -124,10 +121,7 @@ let fpsFrames = 0
 let fpsSince = 0
 const projected = new THREE.Vector3()
 
-const isRing = computed(() => settings.orbitStyle === 'ring')
-const showLegend = computed(() =>
-  Boolean(props.selectedSatellite) && settings.showOrbits && (!isRing.value || settings.showSunlight)
-)
+const showLegend = computed(() => Boolean(props.selectedSatellite) && settings.showOrbits)
 const currentOrbitCss = computed(() => orbitColorCss())
 
 function orbitColorCss() {
@@ -167,7 +161,7 @@ function updateSun(nowMs) {
   if (!sun || (sunUpdatedAtMs !== null && Math.abs(nowMs - sunUpdatedAtMs) < SUN_REFRESH_MS)) return
   sunUpdatedAtMs = nowMs
   const date = new Date(nowMs)
-  const direction = ecfDirectionToScene(satellite.eciToEcf(sunDirection(date), satellite.gstime(date)))
+  const direction = ecfDirectionToScene(satellite.eciToEcf(sunDirectionECI(date), satellite.gstime(date)))
   sun.nightShade.setSunDirection(direction)
   sun.sprite.position.set(direction.x, direction.y, direction.z).multiplyScalar(SUN_DISTANCE)
 }
@@ -245,18 +239,6 @@ function updatePasses(nowMs) {
   return true
 }
 
-// Drag and Earth's oblateness slowly shift the orbit, so the ring is resampled once per
-// revolution; in between it is only rotated with the Earth
-function updateRing(nowMs) {
-  if (!selected.ring || Math.abs(nowMs - selected.ringEpochMs) > selected.periodMs) {
-    selected.ring = sampleRing(selected.satrec, nowMs)
-    selected.ringEpochMs = nowMs
-  }
-  if (selected.ringDrawnAtMs !== null && Math.abs(nowMs - selected.ringDrawnAtMs) < RING_REFRESH_MS) return false
-  selected.ringDrawnAtMs = nowMs
-  return true
-}
-
 // Past and next orbits are thinner and dashed so the current one stands out.
 // Pieces in Earth's shadow keep the pass style but switch to the shadow colour.
 function toLines(line, pass) {
@@ -272,13 +254,10 @@ function toLines(line, pass) {
 
 function updateOrbits(nowMs) {
   if (!selected?.periodMs || !orbitLayer) return
-  const isRingStyle = settings.orbitStyle === 'ring'
-  const hasMoved = isRingStyle ? updateRing(nowMs) : updatePasses(nowMs)
+  const hasMoved = updatePasses(nowMs)
   if (!hasMoved && !isOrbitStale) return
   isOrbitStale = false
-  orbitLayer.setLines(isRingStyle
-    ? toLines(ringToEcf(selected.ring, new Date(nowMs)), 'current')
-    : ORBIT_PASSES.flatMap(({ key }) => toLines(selected.passes[key], key)))
+  orbitLayer.setLines(ORBIT_PASSES.flatMap(({ key }) => toLines(selected.passes[key], key)))
 }
 
 // Screen position (container pixels) of a scene point, or null when the Earth hides it

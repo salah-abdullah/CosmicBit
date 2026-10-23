@@ -33,13 +33,6 @@
     />
   </SettingRow>
 
-  <SettingRow :title="t('settings.orbitStyle')" :description="t('settings.orbitStyleDesc')">
-    <v-btn-toggle v-model="settings.orbitStyle" mandatory divided density="compact" color="primary">
-      <v-btn value="passes">{{ t('settings.orbitPasses') }}</v-btn>
-      <v-btn value="ring">{{ t('settings.orbitRing') }}</v-btn>
-    </v-btn-toggle>
-  </SettingRow>
-
   <SettingRow :title="t('settings.sunlight')" :description="t('settings.sunlightDesc')">
     <v-switch v-model="settings.showSunlight" color="primary" hide-details density="compact" />
   </SettingRow>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as satellite from 'satellite.js'
 import {
-  ORBIT_PASSES, PASS_SAMPLES_PER_ORBIT, RING_SAMPLES,
-  currentOrbitSpan, ringToEcf, sampleOrbitPasses, sampleRing, splitBySunlight
+  ORBIT_PASSES, PASS_SAMPLES_PER_ORBIT,
+  currentOrbitSpan, sampleOrbitPasses, splitBySunlight
 } from './orbitPaths'
 import { ISS } from '@/test/fixtures'
 
@@ -69,28 +69,6 @@ describe('sampleOrbitPasses', () => {
     for (const key of ['current', 'next']) {
       expect(Math.abs(passes[key].points[0].z)).toBeLessThan(50)
     }
-  })
-})
-
-describe('sampleRing and ringToEcf', () => {
-  const ring = sampleRing(satrec, EPOCH_MS)
-
-  it('samples one revolution in the inertial frame', () => {
-    expect(ring.eci).toHaveLength(RING_SAMPLES)
-    expect(ring.litFlags).toHaveLength(RING_SAMPLES)
-  })
-
-  it('closes the loop in Earth-fixed coordinates', () => {
-    const { points, litFlags } = ringToEcf(ring, new Date(EPOCH_MS))
-    expect(points).toHaveLength(RING_SAMPLES + 1)
-    expect(litFlags).toHaveLength(RING_SAMPLES + 1)
-    expect(points.at(-1)).toEqual(points[0])
-  })
-
-  it('turns with the Earth: the same ring lands elsewhere an hour later', () => {
-    const now = ringToEcf(ring, new Date(EPOCH_MS)).points[0]
-    const later = ringToEcf(ring, new Date(EPOCH_MS + 3600000)).points[0]
-    expect(distanceKm(now, later)).toBeGreaterThan(1000)
   })
 })
 
