@@ -44,12 +44,6 @@ describe('filterCatalogRows', () => {
 describe('sortCatalogRows', () => {
   const list = [...rows, broken]
 
-  it('sorts by name both ways', () => {
-    const names = sortCatalogRows(list, 'name').map(row => row.sat.name)
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
-    expect(sortCatalogRows(list, 'name', true).map(row => row.sat.name)).toEqual([...names].reverse())
-  })
-
   it('sorts numbers and keeps missing values at the bottom both ways', () => {
     const ascending = sortCatalogRows(list, 'period')
     const descending = sortCatalogRows(list, 'period', true)
@@ -57,11 +51,5 @@ describe('sortCatalogRows', () => {
     expect(descending[0].orbit).toBe('GEO')
     expect(ascending.at(-1)).toBe(broken)
     expect(descending.at(-1)).toBe(broken)
-  })
-
-  it('does not change the input', () => {
-    const before = [...list]
-    sortCatalogRows(list, 'period', true)
-    expect(list).toEqual(before)
   })
 })

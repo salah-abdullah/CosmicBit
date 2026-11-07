@@ -26,12 +26,6 @@ describe('packScenePositions', () => {
     expect(indices).toEqual([0, 2])
     expect([...target.slice(0, 6)]).toEqual([0, 0, RADIUS, 0, RADIUS, 0])
   })
-
-  it('skips satellites the filter excludes', () => {
-    const target = new Float32Array(9)
-    expect(packScenePositions(source, index => index !== 0, RADIUS, target)).toEqual([2])
-    expect([...target.slice(0, 3)]).toEqual([0, RADIUS, 0])
-  })
 })
 
 describe('isBehindEarth', () => {

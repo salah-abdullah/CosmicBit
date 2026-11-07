@@ -57,7 +57,7 @@ flowchart LR
 - **Units.** satellite.js works in km in Earth-centred frames; the globe scene is a sphere of radius 100 with differently labelled axes. The conversion happens in one place (`src/utils/globeCoords.js`), and every propagation result is checked with `Number.isFinite` because decayed or stale TLEs produce `NaN` or `null`.
 - **Untrusted data.** Satellite names come from third parties, so they are rendered as text, never with `v-html`. TLE blocks must have matching catalog numbers on both lines, and `localStorage` is parsed in `try/catch` and merged over defaults.
 - **Few third-party requests.** Fonts and the mission map's imagery ship with the app; besides the satellite-data providers, only the 3D globe's Esri map tiles come from another server (German courts have ruled that embedding e.g. Google Fonts from Google's servers without consent breaks the GDPR, so anyone hosting CosmicBit publicly should cover these requests in a privacy policy).
-- **Tests on the math, not the pixels.** Unit tests cover TLE parsing, checksum, element decoding, orbit classification, sun position and eclipses, the battery model and formatting with real element sets, and check that every language has exactly the same translation keys. Writing them found three bugs (mismatched TLE lines accepted, name-less feeds mis-named, DMS rounding to `60.0"`).
+- **Tests on the data, not the pixels.** Unit tests cover TLE parsing and validation, checksum, element decoding, orbit classification, the catalog table, settings and watchlist handling with real element sets, and check that every language has exactly the same translation keys. Writing them found bugs such as mismatched TLE lines being accepted and name-less feeds being mis-named.
 
 ## Getting started
 

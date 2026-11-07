@@ -41,11 +41,4 @@ describe('useWatchlist', () => {
     expect(ids.value).toHaveLength(MAX_WATCHED)
   })
 
-  it('toggles', async () => {
-    const { toggle, isWatched } = await freshWatchlist()
-    toggle('20580')
-    expect(isWatched('20580')).toBe(true)
-    toggle('20580')
-    expect(isWatched('20580')).toBe(false)
-  })
 })

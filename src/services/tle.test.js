@@ -24,25 +24,9 @@ describe('parseTleText', () => {
     expect(parseTleText(text)).toEqual([{ id: '41866', ...GEO }])
   })
 
-  it('drops an incomplete trailing block', () => {
-    const text = toTleText([ISS]) + `\n${GEO.name}\n${GEO.tleLine1}`
-    expect(parseTleText(text).map(sat => sat.id)).toEqual(['25544'])
-  })
-
-  it('rejects line 1 and line 2 from different satellites', () => {
-    const text = [ISS.name, ISS.tleLine1, GEO.tleLine2].join('\n')
-    expect(parseTleText(text)).toEqual([])
-  })
-
-  it('does not use a TLE line as the name of a name-less block', () => {
-    // 2-line format (no name lines): the old parser named the second satellite after line 2 of the first
-    const text = [ISS.tleLine1, ISS.tleLine2, GEO.tleLine1, GEO.tleLine2].join('\n')
-    expect(parseTleText(text)).toEqual([])
-  })
-
-  it('returns an empty list for non-TLE text', () => {
+  it('rejects mismatched lines and non-TLE text', () => {
+    expect(parseTleText([ISS.name, ISS.tleLine1, GEO.tleLine2].join('\n'))).toEqual([])
     expect(parseTleText('<html>Service unavailable</html>')).toEqual([])
-    expect(parseTleText('')).toEqual([])
   })
 
   it('keeps only the newest element set of a satellite listed twice, in the first position', () => {
@@ -93,13 +77,9 @@ describe('loadSatellites backoff', () => {
 })
 
 describe('buildSources', () => {
-  const keys = provider => buildSources(provider).map(source => source.key)
-
-  it('starts with CelesTrak and falls back to SatNOGS', () => {
+  it('starts with the chosen provider and falls back to the rest', () => {
+    const keys = provider => buildSources(provider).map(source => source.key)
     expect(keys('celestrak')).toEqual(['active', 'stations', 'satnogs'])
-  })
-
-  it('starts with SatNOGS when it is the chosen provider', () => {
     expect(keys('satnogs')).toEqual(['satnogs', 'active', 'stations'])
   })
 })

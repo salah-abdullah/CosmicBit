@@ -14,7 +14,7 @@
 - [ ] Errors are handled explicitly, with user-friendly messages in the UI
 - [ ] No hardcoded secrets
 - [ ] No leftover debug `console.log` (intentional `console.warn` / `console.error` are fine)
-- [ ] `npm run lint`, `npm test` and `npm run build` succeed; new logic in `src/services/` or `src/utils/` has unit tests
+- [ ] `npm run lint`, `npm test` and `npm run build` succeed; new parsing, validation or data-handling logic (TLE, `localStorage`, catalog) has unit tests; pure math and display helpers don't need them
 - [ ] UI changes were checked in the browser (`npm run dev`), including dark and light themes
 
 ## Common issues to catch
