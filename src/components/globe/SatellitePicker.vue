@@ -17,7 +17,9 @@
 
     <v-autocomplete
       v-model="selectedId"
-      :items="satellites"
+      v-model:search="searchText"
+      :items="searchItems"
+      no-filter
       item-title="name"
       item-value="id"
       :loading="isLoading"
@@ -76,9 +78,10 @@
 import { useI18n } from 'vue-i18n'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { useSettings } from '@/composables/useSettings'
+import { useSatelliteSearch } from '@/composables/useSatelliteSearch'
 import { formatCount } from '@/utils/format'
 
-defineProps({
+const props = defineProps({
   satellites: { type: Array, required: true },
   // The selected satellite, or undefined while nothing is selected
   current: { type: Object, default: null },
@@ -96,6 +99,7 @@ const watchlistOnly = defineModel('watchlistOnly', { type: Boolean, default: fal
 
 const { t } = useI18n()
 const { settings } = useSettings()
+const { searchText, items: searchItems } = useSatelliteSearch(() => props.satellites, selectedId)
 </script>
 
 <style scoped>

@@ -11,7 +11,9 @@
       <v-autocomplete
         ref="searchField"
         v-model="searchValue"
-        :items="satellites"
+        v-model:search="searchText"
+        :items="searchItems"
+        no-filter
         item-title="name"
         item-value="id"
         :disabled="satellites.length === 0"
@@ -129,6 +131,7 @@ import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
+import { useSatelliteSearch } from '@/composables/useSatelliteSearch'
 import { loadSatellites, clearTleCache } from '@/services/tle'
 import { formatCount } from '@/utils/format'
 
@@ -164,6 +167,7 @@ const sourceLabel = computed(() => {
 // Search
 const searchField = ref(null)
 const searchValue = ref(null)
+const { searchText, items: searchItems } = useSatelliteSearch(satellites)
 
 function openSatellite(id) {
   if (!id) return

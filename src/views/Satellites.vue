@@ -57,6 +57,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import CatalogTable from '@/components/satellites/CatalogTable.vue'
 import CatalogPager from '@/components/satellites/CatalogPager.vue'
 import { useSatelliteCatalog } from '@/composables/useSatelliteCatalog'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { ALL_ORBITS, buildCatalogRow, filterCatalogRows, sortCatalogRows } from '@/services/catalog'
 import { formatCount } from '@/utils/format'
@@ -72,6 +73,7 @@ const notice = computed(() => {
   return key ? t(key) : ''
 })
 const search = ref(String(route.query.q ?? ''))
+const debouncedSearch = useDebouncedRef(search)
 const sortKey = ref('name')
 const sortDesc = ref(false)
 const orbitFilter = ref(ALL_ORBITS)
@@ -90,7 +92,7 @@ const counts = computed(() => {
 })
 
 const filtered = computed(() => {
-  const matches = filterCatalogRows(rows.value, { query: search.value ?? '', orbit: orbitFilter.value })
+  const matches = filterCatalogRows(rows.value, { query: debouncedSearch.value, orbit: orbitFilter.value })
   return sortCatalogRows(matches, sortKey.value, sortDesc.value)
 })
 
