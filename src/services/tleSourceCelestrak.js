@@ -21,7 +21,7 @@ function textLoader(url) {
   return {
     host: 'celestrak',
     label: url,
-    run: async () => (await fetchResponse(url)).text()
+    run: async signal => (await fetchResponse(url, signal)).text()
   }
 }
 

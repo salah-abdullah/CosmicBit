@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
 import { loadSatellites } from '@/services/tle'
-import { FALLBACK_KEY, LOAD_ERROR_KEY, useSatelliteCatalog } from './useSatelliteCatalog'
+import { queryClient } from '@/plugins/queryClient'
+import { FALLBACK_KEY, LOAD_ERROR_KEY, useSatelliteCatalog as useCatalog } from './useSatelliteCatalog'
 import { ISS } from '@/test/fixtures'
 
 vi.mock('@/services/tle', () => ({ loadSatellites: vi.fn() }))
 
 const SATELLITES = [{ id: '25544', ...ISS }]
 
+// In the app a composable runs inside a component; an effect scope stands in for it here
+const useSatelliteCatalog = () => effectScope().run(useCatalog)
+
 describe('useSatelliteCatalog', () => {
   beforeEach(() => {
     vi.mocked(loadSatellites).mockReset()
+    // Each test starts without a cached catalog
+    queryClient.clear()
   })
 
   it('exposes the loaded satellites and source', async () => {
@@ -39,5 +46,14 @@ describe('useSatelliteCatalog', () => {
     expect(isLoading.value).toBe(false)
     expect(satellites.value).toEqual([])
     expect(errorKey.value).toBe(LOAD_ERROR_KEY)
+  })
+
+  it('shares one request between views', async () => {
+    vi.mocked(loadSatellites).mockResolvedValue({ satellites: SATELLITES, source: 'celestrak', usedFallback: false })
+    const first = useSatelliteCatalog()
+    const second = useSatelliteCatalog()
+    await Promise.all([first.ready, second.ready])
+    expect(loadSatellites).toHaveBeenCalledTimes(1)
+    expect(second.satellites.value).toEqual(SATELLITES)
   })
 })

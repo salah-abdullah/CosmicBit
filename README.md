@@ -5,7 +5,7 @@
 
 Real-time satellite tracker in the browser. CosmicBit loads thousands of live orbital element sets (TLEs), propagates them with SGP4 and draws them on an interactive 3D globe, with an analytics dashboard, a sortable catalog, a per-satellite TLE decoder and a mission-control watchlist.
 
-Built with **Vue 3**, **Vuetify 3**, **globe.gl** / **three.js** and **satellite.js**. Client-only: no backend.
+Built with **Vue 3**, **Pinia**, **TanStack Query**, **Vuetify 3**, **globe.gl** / **three.js** and **satellite.js**. Client-only: no backend.
 
 ![CosmicBit showcase: live globe, dashboard, catalog and mission control](docs/screenshots/showcase.gif)
 
@@ -37,16 +37,17 @@ flowchart LR
   Globe --> CG["EarthGlobe.vue<br/>globe.gl + selected satellite + orbit"]
   CG --> Layer["catalogLayer.js<br/>one THREE.Points cloud"]
   Layer <-- "time (1 Hz) / positions<br/>Float64Array, transferred" --> W["propagate.worker.js<br/>SGP4 for every satellite"]
-  Settings["useSettings()<br/>localStorage"] -.-> CG
+  Settings["settings store (Pinia)<br/>localStorage"] -.-> CG
   Settings -.-> TLE
 ```
 
-- **`src/services/tle.js`**: fetches TLE text, keeps only valid 3-line blocks, caches it in `localStorage` for 2 hours, and walks a list of providers if the preferred one is down (an expired cache beats an empty screen).
+- **`src/services/tle.js`**: fetches TLE text, keeps only valid 3-line blocks, caches it in `localStorage` for 2 hours, and walks a list of providers if the preferred one is down (an expired cache beats an empty screen). Requests can be cancelled with an `AbortSignal`.
+- **`src/composables/useSatelliteCatalog.js`**: a TanStack Query wrapper around `loadSatellites()`. Every page asks for the same query key, so they share one request and one in-memory copy; switching the data source or pressing refresh reloads the catalog in place, without a page reload.
 - **`src/services/stats.js`, `tleElements.js`**: orbit class, period, perigee/apogee (Kepler's third law) and every TLE field, read straight from the text, with no propagation needed.
 - **`src/services/sun.js`, `battery.js`, `power.js`**: sun position, a cylindrical Earth-shadow test and the terminator, plus a simple battery model driven by the sunlit/eclipse timeline of the previous, current and next orbit.
 - **`src/workers/propagate.worker.js`**: runs SGP4 for the whole catalog off the main thread and returns positions in one transferable buffer.
 - **`src/components/globe/EarthGlobe.vue`**: the only globe component. globe.gl provides the Earth (Esri map tiles, atmosphere, grid, camera); the satellites, orbits, stars and Sun are plain three.js objects in its scene. It disposes them, the worker and the WebGL context on unmount.
-- **`src/composables/useSettings.js`**: one reactive settings object shared app-wide, validated and merged over defaults when loaded.
+- **`src/stores/settings.js`, `watchlist.js`**: Pinia stores. The settings store holds one reactive settings object shared app-wide, validated and merged over defaults when loaded and saved to `localStorage` on every change; the watchlist store adds and removes NORAD ids on top of it. `useSettings()` and `useWatchlist()` in `src/composables/` are thin wrappers that components call.
 
 ## Technical decisions
 
@@ -95,10 +96,11 @@ src/
 │   ├── satellites/            # Catalog table and pager
 │   ├── satellite-detail/      # Detail header and panels
 │   └── settings/              # SettingRow and one component per settings tab
+├── stores/                    # Pinia: settings (saved to localStorage), watchlist, shared pinia instance
 ├── composables/               # useSettings, useSatelliteCatalog, useWatchlist, useLiveSatellite, useLiveFleet, useChartTheme
 ├── services/                  # TLE loading/parsing, orbit stats, catalog rows, TLE field decoder, orbit sampling, sun/battery/power
 ├── i18n/                      # vue-i18n setup and one message file per language
-├── plugins/chart.js           # Chart.js registration
+├── plugins/                   # Chart.js registration, shared TanStack Query client
 ├── workers/propagate.worker.js
 ├── utils/                     # Locale-aware formatting, globe coordinates, simulation clock
 ├── views/                     # Thin pages: Home, Globe, Satellites, SatelliteDetail, MissionControl, Settings

@@ -24,8 +24,8 @@ export const SOURCE_SATNOGS = {
   loaders: [{
     host: 'satnogs',
     label: SATNOGS_URL,
-    run: async () => {
-      const items = await (await fetchResponse(SATNOGS_URL)).json()
+    run: async signal => {
+      const items = await (await fetchResponse(SATNOGS_URL, signal)).json()
       if (!Array.isArray(items)) throw new Error('Unexpected SatNOGS response')
       return items
         .filter(item => typeof item?.tle1 === 'string' && typeof item?.tle2 === 'string')

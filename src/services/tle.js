@@ -76,41 +76,28 @@ export function clearTleCache() {
 
 // Tries each source in order and returns the first one that yields satellites.
 // Sets usedFallback = true when the preferred source was skipped or failed.
-async function loadFirstAvailable(sources) {
+async function loadFirstAvailable(sources, signal) {
   for (const [index, source] of sources.entries()) {
     try {
-      const satellites = parseTleText(await loadSource(source))
+      const satellites = parseTleText(await loadSource(source, signal))
       if (satellites.length > 0) {
         return { satellites, usedFallback: index > 0, source: source.key }
       }
     } catch (error) {
+      // Cancelled by the caller: stop instead of trying the next source
+      if (signal?.aborted) throw error
       console.warn(`Failed to load satellite source ${source.key}:`, error)
     }
   }
   throw new Error('Unable to load satellite TLE data')
 }
 
-// Multiple views (Home, Globe, Satellites) call loadSatellites() at the same time on startup.
-// inFlight ensures they all share one request instead of each firing their own fetch.
-// Resolution order on each call:
-//
-//   1. localStorage hit  → return cached text instantly, no network call
-//   2. inFlight hit      → a fetch is already running, return its promise
-//   3. neither           → start a new fetch, save the result to localStorage,
-//                          then remove it from inFlight when done
-//
-// The map is keyed by the joined source list so views using different providers
-// never accidentally share a request.
-const inFlight = new Map()
-
 // Public entry point. Loads satellites from the first source that works,
-// starting with the provider the user chose in Settings.
-// Returns { satellites, usedFallback, source }.
-export function loadSatellites(sources = buildSources(settings.dataSource)) {
-  const cacheKey = sources.map(source => source.key).join('|')
-  if (!inFlight.has(cacheKey)) {
-    const request = loadFirstAvailable(sources).finally(() => inFlight.delete(cacheKey))
-    inFlight.set(cacheKey, request)
-  }
-  return inFlight.get(cacheKey)
+// starting with the provider the user chose in Settings: a fresh localStorage copy is used
+// before any network call. Returns { satellites, usedFallback, source }.
+//
+// Sharing one request between views and keeping the result in memory is the job of the
+// query in useSatelliteCatalog(). Pass `signal` to cancel the request.
+export function loadSatellites(sources = buildSources(settings.dataSource), { signal } = {}) {
+  return loadFirstAvailable(sources, signal)
 }

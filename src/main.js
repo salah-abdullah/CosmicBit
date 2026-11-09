@@ -12,6 +12,9 @@ import { createVuetify } from 'vuetify'
 import { en, de, es, fr, ar } from 'vuetify/locale'
 import { router } from './router'
 import { i18n } from './i18n'
+import { pinia } from './stores/pinia'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import { queryClient } from './plugins/queryClient'
 
 // Components and directives are auto-imported by vite-plugin-vuetify.
 const vuetify = createVuetify({
@@ -28,4 +31,4 @@ const vuetify = createVuetify({
   }
 })
 
-createApp(App).use(router).use(i18n).use(vuetify).mount('#app')
+createApp(App).use(pinia).use(VueQueryPlugin, { queryClient }).use(router).use(i18n).use(vuetify).mount('#app')

@@ -127,12 +127,14 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
 import { useSatelliteSearch } from '@/composables/useSatelliteSearch'
-import { loadSatellites, clearTleCache } from '@/services/tle'
+import { useSatelliteCatalog, CATALOG_QUERY_KEY } from '@/composables/useSatelliteCatalog'
+import { clearTleCache } from '@/services/tle'
+import { queryClient } from '@/plugins/queryClient'
 import { formatCount } from '@/utils/format'
 
 const CLOCK_INTERVAL_MS = 1000
@@ -154,11 +156,12 @@ const isDark = computed({
   }
 })
 
-// loadSatellites() shares one request, so the header costs nothing extra
-const isLoading = ref(true)
-const catalog = ref(null)
-// shallowRef: thousands of entries that never mutate
-const satellites = shallowRef([])
+// The catalog query is shared with the pages, so the header costs nothing extra
+const { satellites, source, isFetching: isLoading, warningKey } = useSatelliteCatalog()
+// null while there is nothing to show (still loading or failed)
+const catalog = computed(() => satellites.value.length === 0
+  ? null
+  : { count: satellites.value.length, source: source.value, usedFallback: Boolean(warningKey.value) })
 const sourceLabel = computed(() => {
   const key = `sources.${catalog.value?.source}`
   return te(key) ? t(key) : t('sources.unknown')
@@ -187,16 +190,15 @@ function onKeydown(event) {
   }
 }
 
-// Data source: pages load their data when they open, so a reload applies the change everywhere
+// Data source: the catalog query is keyed by it, so every page loads the new source
 function chooseSource(value) {
-  if (settings.dataSource === value) return
   settings.dataSource = value
-  window.location.reload()
 }
 
+// Drop the saved copy and fetch again; the pages update in place
 function refreshData() {
   clearTleCache()
-  window.location.reload()
+  queryClient.invalidateQueries({ queryKey: [CATALOG_QUERY_KEY] })
 }
 
 // Fullscreen
@@ -225,24 +227,10 @@ const utcDate = computed(() =>
   })
 )
 
-onMounted(async () => {
+onMounted(() => {
   clockTimer = setInterval(() => { now.value = new Date() }, CLOCK_INTERVAL_MS)
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('fullscreenchange', syncFullscreen)
-
-  try {
-    const result = await loadSatellites()
-    satellites.value = result.satellites
-    catalog.value = {
-      count: result.satellites.length,
-      source: result.source,
-      usedFallback: result.usedFallback
-    }
-  } catch (error) {
-    console.warn('Header could not load the catalog', error)
-  } finally {
-    isLoading.value = false
-  }
 })
 
 onBeforeUnmount(() => {

@@ -9,8 +9,10 @@ const FETCH_TIMEOUT_MS = 8000
 // so a dead host doesn't make every page wait again.
 export const unreachableHosts = new Set()
 
-export async function fetchResponse(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+// `signal` lets the caller cancel the request; the timeout always applies on top of it.
+export async function fetchResponse(url, signal) {
+  const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS)
+  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
   if (!res.ok) {
     const error = new Error(`${res.status} ${res.statusText}`)
     error.status = res.status
@@ -28,18 +30,20 @@ export function buildSources(provider) {
     : [SOURCE_CELESTRAK_ACTIVE, SOURCE_CELESTRAK_STATIONS, SOURCE_SATNOGS]
 }
 
-export async function loadSource({ key, loaders }) {
+export async function loadSource({ key, loaders }, signal) {
   const cached = readCache(key)
   if (cached) return cached
 
   for (const loader of loaders) {
     if (unreachableHosts.has(loader.host) || isBackingOff(loader.host)) continue
     try {
-      const text = await loader.run()
+      const text = await loader.run(signal)
       if (parseTleText(text).length === 0) throw new Error('Response contained no TLE data')
       writeCache(key, text)
       return text
     } catch (error) {
+      // A cancelled request says nothing about the host: don't mark it as down
+      if (signal?.aborted) throw error
       unreachableHosts.add(loader.host)
       if (BACKOFF_STATUSES.includes(error.status)) startBackoff(loader.host)
       console.warn(`Failed to load satellite data from ${loader.label}:`, error)

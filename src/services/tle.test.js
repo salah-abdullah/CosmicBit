@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildSources, clearTleCache, loadSatellites, parseTleText } from './tle'
+import { unreachableHosts } from './tleLoaders'
 import { GEO, ISS, toTleText } from '@/test/fixtures'
 
 // ISS with an older epoch (columns 19-32 of line 1), as SatNOGS lists it under a temporary id
@@ -73,6 +74,34 @@ describe('loadSatellites backoff', () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3 * 60 * 60 * 1000)
     await loadSatellites(buildSources('celestrak'))
     expect(celestrakCalls()).toHaveLength(2)
+  })
+})
+
+describe('loadSatellites cancellation', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    clearTleCache()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    // A request that never answers and rejects when it is cancelled
+    vi.stubGlobal('fetch', vi.fn((url, { signal }) => new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason))
+    })))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('stops without trying the other sources or blaming the host', async () => {
+    const controller = new AbortController()
+    const request = loadSatellites(buildSources('celestrak'), { signal: controller.signal })
+    controller.abort()
+
+    await expect(request).rejects.toBeDefined()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(console.warn).not.toHaveBeenCalled()
+    expect(unreachableHosts.size).toBe(0)
   })
 })
 
