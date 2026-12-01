@@ -21,20 +21,22 @@ const SATNOGS_URL = import.meta.env.DEV
 
 export const SOURCE_SATNOGS = {
   key: 'satnogs',
-  loaders: [{
-    host: 'satnogs',
-    label: SATNOGS_URL,
-    run: async signal => {
-      const items = await (await fetchResponse(SATNOGS_URL, signal)).json()
-      if (!Array.isArray(items)) throw new Error('Unexpected SatNOGS response')
-      return items
-        .filter(item => typeof item?.tle1 === 'string' && typeof item?.tle2 === 'string')
-        .map(item => {
-          // SatNOGS prefixes some names with the TLE "0 " title marker.
-          const name = String(item.tle0 ?? item.norad_cat_id).replace(/^0\s+/, '')
-          return `${name}\n${item.tle1}\n${item.tle2}`
-        })
-        .join('\n')
+  loaders: [
+    {
+      host: 'satnogs',
+      label: SATNOGS_URL,
+      run: async signal => {
+        const items = await (await fetchResponse(SATNOGS_URL, signal)).json()
+        if (!Array.isArray(items)) throw new Error('Unexpected SatNOGS response')
+        return items
+          .filter(item => typeof item?.tle1 === 'string' && typeof item?.tle2 === 'string')
+          .map(item => {
+            // SatNOGS prefixes some names with the TLE "0 " title marker.
+            const name = String(item.tle0 ?? item.norad_cat_id).replace(/^0\s+/, '')
+            return `${name}\n${item.tle1}\n${item.tle2}`
+          })
+          .join('\n')
+      }
     }
-  }]
+  ]
 }

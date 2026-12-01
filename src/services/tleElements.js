@@ -39,9 +39,7 @@ export function parseTleElements(tleLine1, tleLine2) {
   const eccentricity = parseNumber(`0.${tleLine2.slice(26, 33).trim()}`)
   const periodMin = meanMotion ? MINUTES_PER_DAY / meanMotion : null
   // Kepler's third law from the period
-  const semiMajorAxisKm = periodMin
-    ? Math.cbrt(MU_KM3_S2 * ((periodMin * 60) / (2 * Math.PI)) ** 2)
-    : null
+  const semiMajorAxisKm = periodMin ? Math.cbrt(MU_KM3_S2 * ((periodMin * 60) / (2 * Math.PI)) ** 2) : null
   const classification = tleLine1[7]
 
   return {
@@ -54,12 +52,14 @@ export function parseTleElements(tleLine1, tleLine2) {
     meanMotion,
     periodMin,
     semiMajorAxisKm,
-    perigeeKm: semiMajorAxisKm && eccentricity !== null
-      ? semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_KM
-      : null,
-    apogeeKm: semiMajorAxisKm && eccentricity !== null
-      ? semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_KM
-      : null,
+    perigeeKm:
+      semiMajorAxisKm && eccentricity !== null
+        ? semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_KM
+        : null,
+    apogeeKm:
+      semiMajorAxisKm && eccentricity !== null
+        ? semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_KM
+        : null,
     meanMotionDot: parseNumber(tleLine1.slice(33, 43)),
     meanMotionDdot: parseImpliedExponent(tleLine1.slice(44, 52)),
     bstar: parseImpliedExponent(tleLine1.slice(53, 61)),

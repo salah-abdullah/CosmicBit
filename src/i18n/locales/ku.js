@@ -22,8 +22,10 @@ export default {
     overview: 'Kurte'
   },
   load: {
-    error: 'Niha daneyên satelîtan nayên barkirin. Girêdana xwe kontrol bike an jî ji Mîheng → Dane çavkaniyeke din hilbijêre.',
-    fallback: 'Çavkaniya daneyan a hilbijartî ne berdest e, ji ber vê yekê komeke satelîtan a piçûktir ji çavkaniyeke yedek tê nîşandan. Tu dikarî çavkaniyê ji Mîheng → Dane biguherînî.'
+    error:
+      'Niha daneyên satelîtan nayên barkirin. Girêdana xwe kontrol bike an jî ji Mîheng → Dane çavkaniyeke din hilbijêre.',
+    fallback:
+      'Çavkaniya daneyan a hilbijartî ne berdest e, ji ber vê yekê komeke satelîtan a piçûktir ji çavkaniyeke yedek tê nîşandan. Tu dikarî çavkaniyê ji Mîheng → Dane biguherînî.'
   },
   sources: {
     active: 'CelesTrak',
@@ -128,7 +130,8 @@ export default {
     capacityWh: 'Batarî',
     loadW: 'Bikaranîn',
     solarW: 'Panelên rojê',
-    assumptions: 'Simulasyon: ka satelît kengî di ronahiya rojê de ye û kengî di siyê de ye ji orbîta wî tê hesabkirin; mezinahiya bataryayê, bikaranîn û hêza panelan texmîn in û hûn dikarin biguherînin.',
+    assumptions:
+      'Simulasyon: ka satelît kengî di ronahiya rojê de ye û kengî di siyê de ye ji orbîta wî tê hesabkirin; mezinahiya bataryayê, bikaranîn û hêza panelan texmîn in û hûn dikarin biguherînin.',
     empty: 'Satelîtekê hilbijêrin da ku budceya wê ya enerjiyê ya simulekirî bibînin.'
   },
   mission: {
@@ -143,7 +146,8 @@ export default {
     view: 'Dîmena mîsyonê',
     viewSub: 'NORAD {id} · zindî · orbîta berê, ya niha û ya bê',
     selectHint: 'Ji lîsteya şopandinê satelîtekê hilbijêre',
-    viewEmpty: 'Satelîtan li lîsteya şopandinê zêde bike da ku li vir cihê wan ê zindî, şopa wan a li erdê û orbîta wan bibînî.',
+    viewEmpty:
+      'Satelîtan li lîsteya şopandinê zêde bike da ku li vir cihê wan ê zindî, şopa wan a li erdê û orbîta wan bibînî.',
     groundTrack: 'Şopa li erdê ya {name}',
     mapLegend: 'Rêbera nexşeyê',
     night: 'Şev',
@@ -319,7 +323,8 @@ export default {
     orbitWidth: 'Stûriya xeta orbîtê',
     orbitWidthDesc: 'Stûrî bi pîksel.',
     sunlight: 'Ronahiya rojê û sî',
-    sunlightDesc: 'Beşên orbîtê yên ku satelît di siya Erdê de ye û li şûna panelên xwe yên rojê bi bataryayê dixebite nîşan dide.',
+    sunlightDesc:
+      'Beşên orbîtê yên ku satelît di siya Erdê de ye û li şûna panelên xwe yên rojê bi bataryayê dixebite nîşan dide.',
     pointSize: 'Mezinahiya satelîtê',
     pointSizeDesc: 'Mezinahiya xala satelîtê.',
     label: 'Navê satelîtê',
@@ -343,7 +348,8 @@ export default {
     fps: 'Hejmara FPS',
     fpsDesc: 'Wêne di çirkeyê de li ser gogê nîşan bide.',
     dataSource: 'Çavkaniya daneyan',
-    dataSourceDesc: 'Orbîtên satelîtan (TLE) ji ku tên barkirin. Heke çavkaniya hilbijartî neçe, sepan yên din bi kar tîne. Piştî guhertinê rûpelê ji nû ve bar bike.',
+    dataSourceDesc:
+      'Orbîtên satelîtan (TLE) ji ku tên barkirin. Heke çavkaniya hilbijartî neçe, sepan yên din bi kar tîne. Piştî guhertinê rûpelê ji nû ve bar bike.',
     dataCredits: 'Çavkaniyên daneyan',
     dataCreditsDesc: 'Daneyên orbîtê û wêneyên Erdê yên ku CosmicBit bi kar tîne.'
   }

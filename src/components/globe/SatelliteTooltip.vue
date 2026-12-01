@@ -4,7 +4,10 @@
       <OrbitBadge :orbit="orbitClass" size="small" />
       <div class="tip-title">
         <div class="tip-name">{{ satellite.name }}</div>
-        <div class="tip-sub">{{ t('common.norad', { id: satellite.id }) }}<template v-if="details.designator"> · {{ details.designator }}</template></div>
+        <div class="tip-sub">
+          {{ t('common.norad', { id: satellite.id })
+          }}<template v-if="details.designator"> · {{ details.designator }}</template>
+        </div>
       </div>
     </div>
 
@@ -50,7 +53,11 @@ const { settings } = useSettings()
 // Recompute the live values every second while the tooltip is open
 const now = ref(Date.now())
 let timer = null
-onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, UPDATE_INTERVAL_MS) })
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now()
+  }, UPDATE_INTERVAL_MS)
+})
 onBeforeUnmount(() => clearInterval(timer))
 
 const satrec = computed(() => satelliteJs.twoline2satrec(props.satellite.tleLine1, props.satellite.tleLine2))
@@ -108,7 +115,6 @@ const placement = computed(() => {
   gap: 10px;
   margin-bottom: 10px;
 }
-
 
 .tip-title {
   min-width: 0;

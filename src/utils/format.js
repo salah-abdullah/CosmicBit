@@ -41,10 +41,13 @@ const numberFormats = new Map()
 export function formatNumber(value, digits = 0) {
   const key = `${numberLocale.value}:${digits}`
   if (!numberFormats.has(key)) {
-    numberFormats.set(key, new Intl.NumberFormat(numberLocale.value, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits
-    }))
+    numberFormats.set(
+      key,
+      new Intl.NumberFormat(numberLocale.value, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      })
+    )
   }
   return numberFormats.get(key).format(value)
 }
@@ -52,9 +55,7 @@ export function formatNumber(value, digits = 0) {
 // `meters` -> "1,234.56 km" or "767.12 mi"
 export function formatDistance(meters, unit = 'km') {
   const km = meters / METERS_PER_KM
-  return keepLtr(unit === 'miles'
-    ? `${formatNumber(km / KM_PER_MILE, 2)} mi`
-    : `${formatNumber(km, 2)} km`)
+  return keepLtr(unit === 'miles' ? `${formatNumber(km / KM_PER_MILE, 2)} mi` : `${formatNumber(km, 2)} km`)
 }
 
 const TENTHS_PER_MINUTE = 600

@@ -35,5 +35,7 @@ const QUALITY_LEVELS = ['Low', 'Medium', 'High']
 const { t } = useI18n()
 const { settings } = useSettings()
 
-const timeSpeedOptions = computed(() => TIME_SPEEDS.map(value => ({ value, title: t(`settings.speeds.${value}`) })))
+const timeSpeedOptions = computed(() =>
+  TIME_SPEEDS.map(value => ({ value, title: t(`settings.speeds.${value}`) }))
+)
 </script>

@@ -74,15 +74,14 @@ export function tleDetails(tleLine1, now = Date.now()) {
   const epochDay = parseFloat(tleLine1.slice(20, 32))
 
   const toFullYear = yy => (yy < TLE_EPOCH_PIVOT_YEAR ? 2000 + yy : 1900 + yy)
-  const epochMs = Number.isFinite(epochYY) && Number.isFinite(epochDay)
-    ? Date.UTC(toFullYear(epochYY), 0, 1) + (epochDay - 1) * MS_PER_DAY
-    : null
+  const epochMs =
+    Number.isFinite(epochYY) && Number.isFinite(epochDay)
+      ? Date.UTC(toFullYear(epochYY), 0, 1) + (epochDay - 1) * MS_PER_DAY
+      : null
 
   return {
     launchYear: Number.isFinite(launchYY) ? toFullYear(launchYY) : null,
-    designator: Number.isFinite(launchYY)
-      ? `${toFullYear(launchYY)}-${designator.slice(2)}`
-      : '',
+    designator: Number.isFinite(launchYY) ? `${toFullYear(launchYY)}-${designator.slice(2)}` : '',
     epochMs,
     ageDays: epochMs === null ? null : Math.max(0, (now - epochMs) / MS_PER_DAY)
   }

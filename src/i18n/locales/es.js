@@ -22,8 +22,10 @@ export default {
     overview: 'Resumen'
   },
   load: {
-    error: 'No se pueden cargar los datos de satélites en este momento. Revisa tu conexión o elige otra fuente en Ajustes → Datos.',
-    fallback: 'La fuente de datos elegida no está disponible, así que se muestra un conjunto más pequeño de satélites de una fuente de respaldo. Puedes cambiar la fuente en Ajustes → Datos.'
+    error:
+      'No se pueden cargar los datos de satélites en este momento. Revisa tu conexión o elige otra fuente en Ajustes → Datos.',
+    fallback:
+      'La fuente de datos elegida no está disponible, así que se muestra un conjunto más pequeño de satélites de una fuente de respaldo. Puedes cambiar la fuente en Ajustes → Datos.'
   },
   sources: {
     active: 'CelesTrak',
@@ -112,7 +114,8 @@ export default {
   power: {
     title: 'Energía y batería',
     subtitle: 'Batería simulada durante la órbita anterior, la actual y la siguiente',
-    chartAria: 'Nivel de batería simulado durante tres órbitas; las zonas sombreadas son la sombra de la Tierra',
+    chartAria:
+      'Nivel de batería simulado durante tres órbitas; las zonas sombreadas son la sombra de la Tierra',
     axisNote: 'Minutos desde ahora. Zonas sombreadas: en la sombra de la Tierra.',
     battery: 'Batería ahora',
     state: 'Estado',
@@ -128,7 +131,8 @@ export default {
     capacityWh: 'Batería',
     loadW: 'Consumo',
     solarW: 'Paneles solares',
-    assumptions: 'Simulación: cuándo está el satélite al sol o en la sombra se calcula a partir de su órbita; el tamaño de la batería, el consumo y la potencia de los paneles son supuestos que puedes cambiar.',
+    assumptions:
+      'Simulación: cuándo está el satélite al sol o en la sombra se calcula a partir de su órbita; el tamaño de la batería, el consumo y la potencia de los paneles son supuestos que puedes cambiar.',
     empty: 'Selecciona un satélite para ver su presupuesto de energía simulado.'
   },
   mission: {
@@ -143,7 +147,8 @@ export default {
     view: 'Vista de misión',
     viewSub: 'NORAD {id} · en vivo · órbita anterior, actual y siguiente',
     selectHint: 'Elige un satélite de la lista de seguimiento',
-    viewEmpty: 'Añade satélites a la lista de seguimiento para ver aquí su posición en vivo, su traza en tierra y su órbita.',
+    viewEmpty:
+      'Añade satélites a la lista de seguimiento para ver aquí su posición en vivo, su traza en tierra y su órbita.',
     groundTrack: 'Traza en tierra de {name}',
     mapLegend: 'Leyenda del mapa',
     night: 'Noche',
@@ -319,7 +324,8 @@ export default {
     orbitWidth: 'Grosor de la órbita',
     orbitWidthDesc: 'Grosor en píxeles.',
     sunlight: 'Luz solar y sombra',
-    sunlightDesc: 'Marca los tramos de la órbita en los que el satélite está en la sombra de la Tierra y funciona con su batería en lugar de sus paneles solares.',
+    sunlightDesc:
+      'Marca los tramos de la órbita en los que el satélite está en la sombra de la Tierra y funciona con su batería en lugar de sus paneles solares.',
     pointSize: 'Tamaño del satélite',
     pointSizeDesc: 'Tamaño del punto del satélite.',
     label: 'Nombre del satélite',
@@ -343,7 +349,8 @@ export default {
     fps: 'Contador de FPS',
     fpsDesc: 'Mostrar fotogramas por segundo en el globo.',
     dataSource: 'Fuente de datos',
-    dataSourceDesc: 'De dónde se cargan las órbitas (TLE). Si la fuente elegida no responde, la aplicación usa las demás. Recarga la página después de cambiarla.',
+    dataSourceDesc:
+      'De dónde se cargan las órbitas (TLE). Si la fuente elegida no responde, la aplicación usa las demás. Recarga la página después de cambiarla.',
     dataCredits: 'Créditos de datos',
     dataCreditsDesc: 'Datos orbitales e imágenes de la Tierra que usa CosmicBit.'
   }

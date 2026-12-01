@@ -1,6 +1,11 @@
 <template>
   <v-container class="detail">
-    <v-btn to="/satellites" variant="text" :prepend-icon="isRtl ? 'mdi-arrow-right' : 'mdi-arrow-left'" class="mb-2 px-1">
+    <v-btn
+      to="/satellites"
+      variant="text"
+      :prepend-icon="isRtl ? 'mdi-arrow-right' : 'mdi-arrow-left'"
+      class="mb-2 px-1"
+    >
       {{ t('detail.back') }}
     </v-btn>
 
@@ -89,7 +94,11 @@ async function copy(text, what) {
 }
 
 @media (max-width: 599px) {
-  .detail { padding: 12px 16px 32px; }
-  .globe-card { height: 300px; }
+  .detail {
+    padding: 12px 16px 32px;
+  }
+  .globe-card {
+    height: 300px;
+  }
 }
 </style>

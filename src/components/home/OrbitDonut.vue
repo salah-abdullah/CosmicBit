@@ -43,9 +43,7 @@ const DONUT_CUTOUT = '70%'
 const SLICE_GAP_PX = 2
 const HOVER_GROW_PX = 4
 
-const total = computed(() =>
-  ORBIT_CLASSES.reduce((sum, { key }) => sum + (props.counts[key] ?? 0), 0)
-)
+const total = computed(() => ORBIT_CLASSES.reduce((sum, { key }) => sum + (props.counts[key] ?? 0), 0))
 
 const slices = computed(() =>
   ORBIT_CLASSES.map(({ key, color }) => {
@@ -56,13 +54,15 @@ const slices = computed(() =>
 
 const chartData = computed(() => ({
   labels: slices.value.map(slice => slice.key),
-  datasets: [{
-    data: slices.value.map(slice => slice.value),
-    backgroundColor: slices.value.map(slice => slice.color),
-    borderWidth: 0,
-    spacing: SLICE_GAP_PX,
-    hoverOffset: HOVER_GROW_PX
-  }]
+  datasets: [
+    {
+      data: slices.value.map(slice => slice.value),
+      backgroundColor: slices.value.map(slice => slice.color),
+      borderWidth: 0,
+      spacing: SLICE_GAP_PX,
+      hoverOffset: HOVER_GROW_PX
+    }
+  ]
 }))
 
 const chartOptions = computed(() => ({
@@ -74,7 +74,8 @@ const chartOptions = computed(() => ({
     tooltip: {
       callbacks: {
         title: items => `${items[0].label} · ${t(`orbit.${items[0].label}.short`)}`,
-        label: item => `${formatCount(item.parsed)} (${formatFixed(slices.value[item.dataIndex].percent, 1, ' %')})`
+        label: item =>
+          `${formatCount(item.parsed)} (${formatFixed(slices.value[item.dataIndex].percent, 1, ' %')})`
       }
     }
   }

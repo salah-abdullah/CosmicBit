@@ -27,7 +27,12 @@ export function createOrbitLayer(scene) {
   }
 
   function addLine(positions, options, renderOrder) {
-    const material = new LineMaterial({ dashSize: DASH_SIZE, gapSize: GAP_SIZE, transparent: true, ...options })
+    const material = new LineMaterial({
+      dashSize: DASH_SIZE,
+      gapSize: GAP_SIZE,
+      transparent: true,
+      ...options
+    })
     material.resolution.copy(resolution)
     materials.push(material)
     const geometry = new LineGeometry()
@@ -45,13 +50,21 @@ export function createOrbitLayer(scene) {
       for (const { points, color, width, isDashed } of lines) {
         const positions = points.flatMap(({ x, y, z }) => [x, y, z])
         // The part hidden behind the Earth stays faintly visible
-        addLine(positions, { color: 0xffffff, linewidth: 1, dashed: true, opacity: BEHIND_EARTH_OPACITY, depthTest: false }, 1)
-        addLine(positions, {
-          color: new THREE.Color(color),
-          linewidth: width,
-          dashed: isDashed,
-          opacity: isDashed ? DASHED_OPACITY : SOLID_OPACITY
-        }, 2)
+        addLine(
+          positions,
+          { color: 0xffffff, linewidth: 1, dashed: true, opacity: BEHIND_EARTH_OPACITY, depthTest: false },
+          1
+        )
+        addLine(
+          positions,
+          {
+            color: new THREE.Color(color),
+            linewidth: width,
+            dashed: isDashed,
+            opacity: isDashed ? DASHED_OPACITY : SOLID_OPACITY
+          },
+          2
+        )
       }
     },
 

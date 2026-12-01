@@ -1,7 +1,13 @@
 <template>
   <div class="pager">
     <div class="pager-info">
-      {{ t('catalog.range', { start: formatCount(rangeStart), end: formatCount(rangeEnd), total: formatCount(total) }) }}
+      {{
+        t('catalog.range', {
+          start: formatCount(rangeStart),
+          end: formatCount(rangeEnd),
+          total: formatCount(total)
+        })
+      }}
     </div>
     <v-pagination
       v-model="page"

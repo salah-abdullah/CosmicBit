@@ -31,13 +31,15 @@ const NOW_COLOR = '#ffd600'
 const { textColor, gridColor } = useChartTheme()
 
 const chartData = computed(() => ({
-  datasets: [{
-    data: props.profile.minutes.map((minutes, index) => ({ x: minutes, y: props.profile.percents[index] })),
-    borderColor: BATTERY_COLOR,
-    borderWidth: 2,
-    pointRadius: 0,
-    pointHoverRadius: 4
-  }]
+  datasets: [
+    {
+      data: props.profile.minutes.map((minutes, index) => ({ x: minutes, y: props.profile.percents[index] })),
+      borderColor: BATTERY_COLOR,
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4
+    }
+  ]
 }))
 
 // One box per stretch in Earth's shadow, plus a line at "now"
@@ -46,13 +48,16 @@ const annotations = computed(() => {
   const boxes = Object.fromEntries(
     groupSunlitRuns(litFlags)
       .filter(run => !run.isSunlit)
-      .map((run, index) => [`shadow${index}`, {
-        type: 'box',
-        xMin: minutes[run.start],
-        xMax: minutes[run.end],
-        backgroundColor: SHADOW_FILL,
-        borderWidth: 0
-      }])
+      .map((run, index) => [
+        `shadow${index}`,
+        {
+          type: 'box',
+          xMin: minutes[run.start],
+          xMax: minutes[run.end],
+          backgroundColor: SHADOW_FILL,
+          borderWidth: 0
+        }
+      ])
   )
   boxes.now = {
     type: 'line',
@@ -61,7 +66,13 @@ const annotations = computed(() => {
     borderColor: NOW_COLOR,
     borderWidth: 2,
     borderDash: [6, 4],
-    label: { display: true, content: props.nowLabel, position: 'start', color: '#000', backgroundColor: NOW_COLOR }
+    label: {
+      display: true,
+      content: props.nowLabel,
+      position: 'start',
+      color: '#000',
+      backgroundColor: NOW_COLOR
+    }
   }
   return boxes
 })

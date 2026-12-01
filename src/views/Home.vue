@@ -43,7 +43,11 @@
       <v-col cols="12" md="6">
         <PanelCard :title="t('home.constellations')" :subtitle="t('home.constellationsSub')">
           <v-skeleton-loader v-if="isLoading" type="list-item@4" />
-          <ConstellationList v-else-if="stats" :groups="stats.topConstellations" @select="openConstellation" />
+          <ConstellationList
+            v-else-if="stats"
+            :groups="stats.topConstellations"
+            @select="openConstellation"
+          />
         </PanelCard>
       </v-col>
 
@@ -81,7 +85,9 @@ const notice = computed(() => {
   const key = errorKey.value || warningKey.value
   return key ? t(key) : ''
 })
-const sourceLabel = computed(() => (te(`sources.${source.value}`) ? t(`sources.${source.value}`) : t('sources.unknown')))
+const sourceLabel = computed(() =>
+  te(`sources.${source.value}`) ? t(`sources.${source.value}`) : t('sources.unknown')
+)
 const stats = computed(() => (satellites.value.length ? analyzeSatellites(satellites.value) : null))
 
 const statCards = computed(() => {
@@ -125,7 +131,10 @@ const healthFacts = computed(() => {
     { label: t('home.dataSource'), value: sourceLabel.value },
     { label: t('home.medianAge'), value: formatAge(s.medianTleAgeDays) },
     { label: t('home.stale'), value: formatFixed(s.staleShare * 100, 1, ' %') },
-    { label: t('home.analysed'), value: t('home.countOf', { count: formatCount(s.analyzed), total: formatCount(s.total) }) },
+    {
+      label: t('home.analysed'),
+      value: t('home.countOf', { count: formatCount(s.analyzed), total: formatCount(s.total) })
+    },
     { label: t('home.oldestLaunch'), value: s.oldestLaunchYear ?? DASH },
     { label: t('home.newestLaunch'), value: s.newestLaunchYear ?? DASH }
   ]
@@ -143,6 +152,8 @@ function openConstellation(name) {
 }
 
 @media (max-width: 599px) {
-  .home { padding: 16px 16px 32px; }
+  .home {
+    padding: 16px 16px 32px;
+  }
 }
 </style>

@@ -44,9 +44,7 @@ function loadSettings() {
     if (!raw) return { ...defaultSettings }
     const saved = JSON.parse(raw)
     // Keep only known keys so stale entries from older versions are dropped.
-    const known = Object.fromEntries(
-      Object.entries(saved).filter(([key]) => key in defaultSettings)
-    )
+    const known = Object.fromEntries(Object.entries(saved).filter(([key]) => key in defaultSettings))
     // Guard against a hand-edited or corrupted watchlist
     if (!Array.isArray(known.watchlist) || !known.watchlist.every(id => typeof id === 'string')) {
       delete known.watchlist
@@ -65,13 +63,17 @@ function loadSettings() {
 export const useSettingsStore = defineStore('settings', () => {
   const settings = reactive(loadSettings())
 
-  watch(settings, () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
-    } catch (error) {
-      console.warn('Could not save settings', error)
-    }
-  }, { deep: true })
+  watch(
+    settings,
+    () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+      } catch (error) {
+        console.warn('Could not save settings', error)
+      }
+    },
+    { deep: true }
+  )
 
   function resetSettings() {
     Object.assign(settings, defaultSettings, { watchlist: [...defaultSettings.watchlist] })

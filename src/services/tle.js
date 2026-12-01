@@ -54,7 +54,7 @@ export function parseTleText(text) {
     .filter(Boolean)
   const parsed = []
 
-  for (let i = 0; i + 2 < lines.length; ) {
+  for (let i = 0; i + 2 < lines.length;) {
     const [name, tleLine1, tleLine2] = lines.slice(i, i + 3)
     if (isTleBlock(name, tleLine1, tleLine2)) {
       parsed.push({ id: catalogNumber(tleLine1), name, tleLine1, tleLine2 })

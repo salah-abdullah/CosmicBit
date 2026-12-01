@@ -44,7 +44,15 @@ import GroundTrackMap from '@/components/mission/GroundTrackMap.vue'
 import { classifyOrbit, orbitElements, tleDetails } from '@/services/stats'
 import { useLiveSatellite } from '@/composables/useLiveSatellite'
 import { useSettings } from '@/composables/useSettings'
-import { DASH, formatAge, formatDistanceKm, formatFixed, formatLatitude, formatLongitude, formatSpeed } from '@/utils/format'
+import {
+  DASH,
+  formatAge,
+  formatDistanceKm,
+  formatFixed,
+  formatLatitude,
+  formatLongitude,
+  formatSpeed
+} from '@/utils/format'
 
 const props = defineProps({
   // { id, name, tleLine1, tleLine2 } or null
@@ -61,9 +69,7 @@ const { settings } = useSettings()
 const { live, track } = useLiveSatellite(() => props.satellite)
 
 const subtitle = computed(() =>
-  props.satellite
-    ? t('mission.viewSub', { id: props.satellite.id })
-    : t('mission.selectHint')
+  props.satellite ? t('mission.viewSub', { id: props.satellite.id }) : t('mission.selectHint')
 )
 
 const telemetry = computed(() => {
@@ -72,8 +78,14 @@ const telemetry = computed(() => {
   const details = sat ? tleDetails(sat.tleLine1) : null
   const position = live.value
   return [
-    { label: t('fields.latitude'), value: position ? formatLatitude(position.lat, settings.coordinateFormat) : DASH },
-    { label: t('fields.longitude'), value: position ? formatLongitude(position.lon, settings.coordinateFormat) : DASH },
+    {
+      label: t('fields.latitude'),
+      value: position ? formatLatitude(position.lat, settings.coordinateFormat) : DASH
+    },
+    {
+      label: t('fields.longitude'),
+      value: position ? formatLongitude(position.lon, settings.coordinateFormat) : DASH
+    },
     { label: t('fields.altitude'), value: formatDistanceKm(position?.altKm, settings.distanceUnit) },
     { label: t('fields.velocity'), value: position ? formatSpeed(position.speedKmS) : DASH },
     { label: t('fields.orbitClass'), value: elements ? classifyOrbit(elements) : DASH },

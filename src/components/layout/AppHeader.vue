@@ -57,7 +57,9 @@
                   :key="option.value"
                   :title="t(option.titleKey)"
                   :active="settings.dataSource === option.value"
-                  :prepend-icon="settings.dataSource === option.value ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'"
+                  :prepend-icon="
+                    settings.dataSource === option.value ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'
+                  "
                   rounded="lg"
                   @click="chooseSource(option.value)"
                 />
@@ -75,7 +77,13 @@
             </v-card>
           </v-menu>
 
-          <v-chip v-if="catalog" size="small" variant="tonal" prepend-icon="mdi-satellite-variant" class="count-chip">
+          <v-chip
+            v-if="catalog"
+            size="small"
+            variant="tonal"
+            prepend-icon="mdi-satellite-variant"
+            class="count-chip"
+          >
             {{ formatCount(catalog.count) }}
             <span class="d-none d-sm-inline ms-1">{{ t('common.satellites') }}</span>
           </v-chip>
@@ -108,7 +116,9 @@
         @click="toggleFullscreen"
       >
         <v-icon :icon="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" />
-        <v-tooltip activator="parent" location="bottom">{{ isFullscreen ? t('header.exitFullscreen') : t('header.fullscreen') }}</v-tooltip>
+        <v-tooltip activator="parent" location="bottom">{{
+          isFullscreen ? t('header.exitFullscreen') : t('header.fullscreen')
+        }}</v-tooltip>
       </v-btn>
 
       <!-- Theme toggle -->
@@ -120,7 +130,9 @@
         @click="isDark = !isDark"
       >
         <v-icon :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'" />
-        <v-tooltip activator="parent" location="bottom">{{ isDark ? t('header.lightTheme') : t('header.darkTheme') }}</v-tooltip>
+        <v-tooltip activator="parent" location="bottom">{{
+          isDark ? t('header.lightTheme') : t('header.darkTheme')
+        }}</v-tooltip>
       </v-btn>
     </div>
   </v-app-bar>
@@ -151,7 +163,7 @@ const dataSourceOptions = [
 
 const isDark = computed({
   get: () => settings.theme === 'dark',
-  set: (value) => {
+  set: value => {
     settings.theme = value ? 'dark' : 'light'
   }
 })
@@ -159,9 +171,11 @@ const isDark = computed({
 // The catalog query is shared with the pages, so the header costs nothing extra
 const { satellites, source, isFetching: isLoading, warningKey } = useSatelliteCatalog()
 // null while there is nothing to show (still loading or failed)
-const catalog = computed(() => satellites.value.length === 0
-  ? null
-  : { count: satellites.value.length, source: source.value, usedFallback: Boolean(warningKey.value) })
+const catalog = computed(() =>
+  satellites.value.length === 0
+    ? null
+    : { count: satellites.value.length, source: source.value, usedFallback: Boolean(warningKey.value) }
+)
 const sourceLabel = computed(() => {
   const key = `sources.${catalog.value?.source}`
   return te(key) ? t(key) : t('sources.unknown')
@@ -182,7 +196,8 @@ function openSatellite(id) {
 
 function onKeydown(event) {
   const target = event.target
-  const isTyping = target instanceof HTMLElement &&
+  const isTyping =
+    target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
   if (event.key === '/' && !isTyping && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
@@ -223,12 +238,17 @@ let clockTimer = null
 const utcTime = computed(() => now.value.toISOString().slice(11, 19))
 const utcDate = computed(() =>
   now.value.toLocaleDateString(locale.value, {
-    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC'
   })
 )
 
 onMounted(() => {
-  clockTimer = setInterval(() => { now.value = new Date() }, CLOCK_INTERVAL_MS)
+  clockTimer = setInterval(() => {
+    now.value = new Date()
+  }, CLOCK_INTERVAL_MS)
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('fullscreenchange', syncFullscreen)
 })

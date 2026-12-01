@@ -35,7 +35,9 @@ const emit = defineEmits(['copy'])
 
 const { t } = useI18n()
 
-const rawTle = computed(() => `${props.satellite.name}\n${props.satellite.tleLine1}\n${props.satellite.tleLine2}`)
+const rawTle = computed(
+  () => `${props.satellite.name}\n${props.satellite.tleLine1}\n${props.satellite.tleLine2}`
+)
 const isChecksumValid = computed(
   () => parseTleElements(props.satellite.tleLine1, props.satellite.tleLine2).isChecksumValid
 )

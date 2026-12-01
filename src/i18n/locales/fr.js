@@ -22,8 +22,10 @@ export default {
     overview: 'Aperçu'
   },
   load: {
-    error: 'Impossible de charger les données satellites pour le moment. Vérifiez votre connexion ou choisissez une autre source dans Paramètres → Données.',
-    fallback: 'La source de données choisie est indisponible : un ensemble réduit de satellites provenant d’une source de secours est affiché. Vous pouvez changer de source dans Paramètres → Données.'
+    error:
+      'Impossible de charger les données satellites pour le moment. Vérifiez votre connexion ou choisissez une autre source dans Paramètres → Données.',
+    fallback:
+      'La source de données choisie est indisponible : un ensemble réduit de satellites provenant d’une source de secours est affiché. Vous pouvez changer de source dans Paramètres → Données.'
   },
   sources: {
     active: 'CelesTrak',
@@ -128,7 +130,8 @@ export default {
     capacityWh: 'Batterie',
     loadW: 'Consommation',
     solarW: 'Panneaux solaires',
-    assumptions: 'Simulation : les moments où le satellite est au soleil ou à l’ombre sont calculés à partir de son orbite ; la taille de la batterie, la consommation et la puissance des panneaux sont des hypothèses modifiables.',
+    assumptions:
+      'Simulation : les moments où le satellite est au soleil ou à l’ombre sont calculés à partir de son orbite ; la taille de la batterie, la consommation et la puissance des panneaux sont des hypothèses modifiables.',
     empty: 'Sélectionnez un satellite pour voir son bilan énergétique simulé.'
   },
   mission: {
@@ -143,7 +146,8 @@ export default {
     view: 'Vue mission',
     viewSub: 'NORAD {id} · en direct · orbite précédente, actuelle et suivante',
     selectHint: 'Choisissez un satellite dans la liste de suivi',
-    viewEmpty: 'Ajoutez des satellites à la liste de suivi pour voir ici leur position en direct, leur trace au sol et leur orbite.',
+    viewEmpty:
+      'Ajoutez des satellites à la liste de suivi pour voir ici leur position en direct, leur trace au sol et leur orbite.',
     groundTrack: 'Trace au sol de {name}',
     mapLegend: 'Légende de la carte',
     night: 'Nuit',
@@ -319,7 +323,8 @@ export default {
     orbitWidth: 'Épaisseur de l’orbite',
     orbitWidthDesc: 'Épaisseur en pixels.',
     sunlight: 'Soleil et ombre',
-    sunlightDesc: 'Marque les parties de l’orbite où le satellite est dans l’ombre de la Terre et fonctionne sur batterie au lieu de ses panneaux solaires.',
+    sunlightDesc:
+      'Marque les parties de l’orbite où le satellite est dans l’ombre de la Terre et fonctionne sur batterie au lieu de ses panneaux solaires.',
     pointSize: 'Taille du satellite',
     pointSizeDesc: 'Taille du point du satellite.',
     label: 'Nom du satellite',
@@ -343,7 +348,8 @@ export default {
     fps: 'Compteur d’IPS',
     fpsDesc: 'Afficher les images par seconde sur le globe.',
     dataSource: 'Source de données',
-    dataSourceDesc: 'D’où sont chargées les orbites des satellites (TLE). Si la source choisie est indisponible, l’application utilise les autres. Rechargez la page après l’avoir changée.',
+    dataSourceDesc:
+      'D’où sont chargées les orbites des satellites (TLE). Si la source choisie est indisponible, l’application utilise les autres. Rechargez la page après l’avoir changée.',
     dataCredits: 'Sources des données',
     dataCreditsDesc: 'Données orbitales et images de la Terre utilisées par CosmicBit.'
   }

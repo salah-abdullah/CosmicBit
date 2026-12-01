@@ -18,7 +18,9 @@
           <a :href="credit.url" target="_blank" rel="noopener noreferrer">{{ credit.name }}</a>
           <template v-if="credit.license">
             ·
-            <a :href="credit.license.url" target="_blank" rel="noopener noreferrer">{{ credit.license.name }}</a>
+            <a :href="credit.license.url" target="_blank" rel="noopener noreferrer">{{
+              credit.license.name
+            }}</a>
           </template>
         </li>
       </ul>
@@ -43,7 +45,10 @@ const CREDITS = [
   },
   { name: 'TLE API (Ivan Stanojević)', url: 'https://tle.ivanstanojevic.me' },
   { name: 'ARISS', url: 'https://www.ariss.org' },
-  { name: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community (globe map)', url: 'https://www.esri.com' },
+  {
+    name: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community (globe map)',
+    url: 'https://www.esri.com'
+  },
   { name: 'NASA Earth Observatory: Blue Marble (mission map)', url: 'https://earthobservatory.nasa.gov' }
 ]
 

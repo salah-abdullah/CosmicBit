@@ -20,7 +20,11 @@ describe('useSatelliteCatalog', () => {
   })
 
   it('exposes the loaded satellites and source', async () => {
-    vi.mocked(loadSatellites).mockResolvedValue({ satellites: SATELLITES, source: 'celestrak', usedFallback: false })
+    vi.mocked(loadSatellites).mockResolvedValue({
+      satellites: SATELLITES,
+      source: 'celestrak',
+      usedFallback: false
+    })
     const { satellites, source, isLoading, errorKey, warningKey, ready } = useSatelliteCatalog()
     expect(isLoading.value).toBe(true)
     await ready
@@ -32,7 +36,11 @@ describe('useSatelliteCatalog', () => {
   })
 
   it('warns when a backup source was used', async () => {
-    vi.mocked(loadSatellites).mockResolvedValue({ satellites: SATELLITES, source: 'satnogs', usedFallback: true })
+    vi.mocked(loadSatellites).mockResolvedValue({
+      satellites: SATELLITES,
+      source: 'satnogs',
+      usedFallback: true
+    })
     const { warningKey, ready } = useSatelliteCatalog()
     await ready
     expect(warningKey.value).toBe(FALLBACK_KEY)
@@ -49,7 +57,11 @@ describe('useSatelliteCatalog', () => {
   })
 
   it('shares one request between views', async () => {
-    vi.mocked(loadSatellites).mockResolvedValue({ satellites: SATELLITES, source: 'celestrak', usedFallback: false })
+    vi.mocked(loadSatellites).mockResolvedValue({
+      satellites: SATELLITES,
+      source: 'celestrak',
+      usedFallback: false
+    })
     const first = useSatelliteCatalog()
     const second = useSatelliteCatalog()
     await Promise.all([first.ready, second.ready])

@@ -47,9 +47,14 @@ describe('loadSatellites backoff', () => {
     clearTleCache()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     // CelesTrak blocks us; SatNOGS has the ISS
-    vi.stubGlobal('fetch', vi.fn(async (url) => String(url).includes('celestrak.org')
-      ? new Response('Forbidden', { status: 403, statusText: 'Forbidden' })
-      : new Response(JSON.stringify([{ tle0: ISS.name, tle1: ISS.tleLine1, tle2: ISS.tleLine2 }]))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async url =>
+        String(url).includes('celestrak.org')
+          ? new Response('Forbidden', { status: 403, statusText: 'Forbidden' })
+          : new Response(JSON.stringify([{ tle0: ISS.name, tle1: ISS.tleLine1, tle2: ISS.tleLine2 }]))
+      )
+    )
   })
 
   afterEach(() => {
@@ -83,9 +88,15 @@ describe('loadSatellites cancellation', () => {
     clearTleCache()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     // A request that never answers and rejects when it is cancelled
-    vi.stubGlobal('fetch', vi.fn((url, { signal }) => new Promise((resolve, reject) => {
-      signal.addEventListener('abort', () => reject(signal.reason))
-    })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (url, { signal }) =>
+          new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason))
+          })
+      )
+    )
   })
 
   afterEach(() => {

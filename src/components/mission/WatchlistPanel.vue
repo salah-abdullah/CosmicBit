@@ -1,5 +1,8 @@
 <template>
-  <PanelCard :title="t('mission.watchlist')" :subtitle="t('mission.watchCount', { count: watched.length, max: MAX_WATCHED })">
+  <PanelCard
+    :title="t('mission.watchlist')"
+    :subtitle="t('mission.watchCount', { count: watched.length, max: MAX_WATCHED })"
+  >
     <v-autocomplete
       v-model="addValue"
       :items="satellites"
@@ -152,7 +155,9 @@ function removeSatellite(id) {
   border-radius: 12px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .watch-row:hover,

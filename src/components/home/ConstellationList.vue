@@ -86,6 +86,8 @@ function barWidth(count) {
 }
 
 @media (max-width: 599px) {
-  .bar-row { grid-template-columns: 90px 1fr 48px; }
+  .bar-row {
+    grid-template-columns: 90px 1fr 48px;
+  }
 }
 </style>

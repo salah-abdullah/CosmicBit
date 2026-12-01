@@ -62,7 +62,9 @@ const nowMs = ref(Date.now())
 let timer = null
 
 onMounted(() => {
-  timer = setInterval(() => { nowMs.value = Date.now() }, REFRESH_INTERVAL_MS)
+  timer = setInterval(() => {
+    nowMs.value = Date.now()
+  }, REFRESH_INTERVAL_MS)
 })
 onBeforeUnmount(() => clearInterval(timer))
 
@@ -78,7 +80,10 @@ const tiles = computed(() => {
   return [
     { label: t('power.battery'), value: formatFixed(summary.percentNow, 0, ' %') },
     { label: t('power.state'), value: t(`power.states.${summary.state}`) },
-    { label: t(changeKey), value: summary.minutesToChange === null ? DASH : formatFixed(summary.minutesToChange, 0, ' min') },
+    {
+      label: t(changeKey),
+      value: summary.minutesToChange === null ? DASH : formatFixed(summary.minutesToChange, 0, ' min')
+    },
     { label: t('power.lowest'), value: formatFixed(summary.minPercent, 0, ' %') },
     { label: t('power.sunlitShare'), value: formatFixed(summary.sunlitShare * 100, 0, ' %') }
   ]

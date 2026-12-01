@@ -69,7 +69,9 @@ const hover = ref(null)
 
 const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat])))
 const currentSatellite = computed(() => satelliteById.value.get(selectedId.value))
-const hoveredSatellite = computed(() => (hover.value ? satelliteById.value.get(hover.value.id) ?? null : null))
+const hoveredSatellite = computed(() =>
+  hover.value ? (satelliteById.value.get(hover.value.id) ?? null) : null
+)
 
 // Live sky layer: every satellite as a point coloured by orbit class
 const orbitFilter = ref(ORBIT_CLASSES.map(cls => cls.key))
@@ -92,14 +94,16 @@ const classCounts = computed(() => {
 const visibleIds = computed(() => {
   const classes = new Set(orbitFilter.value)
   const watchlist = new Set(settings.watchlist)
-  return new Set(satellites.value
-    .filter(sat => classes.has(orbitById.value.get(sat.id)))
-    .filter(sat => !watchlistOnly.value || watchlist.has(sat.id))
-    .map(sat => sat.id))
+  return new Set(
+    satellites.value
+      .filter(sat => classes.has(orbitById.value.get(sat.id)))
+      .filter(sat => !watchlistOnly.value || watchlist.has(sat.id))
+      .map(sat => sat.id)
+  )
 })
 
 // Keep the selection in the URL so the view can be shared or reloaded
-watch(selectedId, (id) => {
+watch(selectedId, id => {
   if (id && route.query.sat !== id) router.replace({ query: { ...route.query, sat: id } })
 })
 

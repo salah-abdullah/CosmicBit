@@ -11,7 +11,10 @@ const rows = [
   buildCatalogRow(withId(GPS, '00002'), NOW),
   buildCatalogRow(withId(MOLNIYA, '00003'), NOW)
 ]
-const broken = buildCatalogRow({ id: '99999', name: 'BROKEN', tleLine1: ISS.tleLine1, tleLine2: '2 garbage' }, NOW)
+const broken = buildCatalogRow(
+  { id: '99999', name: 'BROKEN', tleLine1: ISS.tleLine1, tleLine2: '2 garbage' },
+  NOW
+)
 
 describe('buildCatalogRow', () => {
   it('derives the orbit class and table values from the TLE', () => {

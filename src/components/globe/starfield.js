@@ -14,13 +14,20 @@ export function createStarfield() {
   const colors = new Float32Array(STAR_COUNT * 3)
   const direction = new THREE.Vector3()
   for (let i = 0; i < STAR_COUNT; i++) {
-    direction.randomDirection().multiplyScalar(STAR_DISTANCE).toArray(positions, i * 3)
+    direction
+      .randomDirection()
+      .multiplyScalar(STAR_DISTANCE)
+      .toArray(positions, i * 3)
     const brightness = MIN_BRIGHTNESS + Math.random() * (1 - MIN_BRIGHTNESS)
     colors.fill(brightness, i * 3, i * 3 + 3)
   }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  const material = new THREE.PointsMaterial({ size: STAR_SIZE_PX, sizeAttenuation: false, vertexColors: true })
+  const material = new THREE.PointsMaterial({
+    size: STAR_SIZE_PX,
+    sizeAttenuation: false,
+    vertexColors: true
+  })
   return new THREE.Points(geometry, material)
 }

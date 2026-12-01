@@ -78,11 +78,15 @@ export function useLiveSatellite(getSatellite) {
     trackEndMs = span.endMs
   }
 
-  watch(getSatellite, (sat) => {
-    satrec = sat ? satellite.twoline2satrec(sat.tleLine1, sat.tleLine2) : null
-    refresh()
-    buildTrack()
-  }, { immediate: true })
+  watch(
+    getSatellite,
+    sat => {
+      satrec = sat ? satellite.twoline2satrec(sat.tleLine1, sat.tleLine2) : null
+      refresh()
+      buildTrack()
+    },
+    { immediate: true }
+  )
 
   onMounted(() => {
     timer = setInterval(() => {
