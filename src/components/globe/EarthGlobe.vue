@@ -12,7 +12,9 @@
     <div ref="labelEl" class="satellite-label" hidden>{{ selectedSatellite?.name }}</div>
 
     <ul v-if="showLegend" class="orbit-legend" :aria-label="t('passes.legend')">
-      <li v-if="!isRing"><span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}</li>
+      <li v-if="!isRing">
+        <span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}
+      </li>
       <li><span class="legend-line" :style="{ '--c': currentOrbitCss }" /> {{ t('passes.current') }}</li>
       <li v-if="!isRing"><span class="legend-line dashed" style="--c: #69f0ae" /> {{ t('passes.next') }}</li>
       <li v-if="settings.showSunlight">
@@ -77,7 +79,13 @@ const AMBIENT_LIGHT = Math.PI
 const PASS_COLORS = { past: '#b0bec5', next: '#69f0ae' }
 // Orbit parts in Earth's shadow, where the satellite runs on battery power
 const SHADOW_CSS = '#7986cb'
-const ORBIT_COLORS = { Yellow: '#ffff00', Cyan: '#00ffff', Green: '#00ff00', Magenta: '#ff00ff', White: '#ffffff' }
+const ORBIT_COLORS = {
+  Yellow: '#ffff00',
+  Cyan: '#00ffff',
+  Green: '#00ff00',
+  Magenta: '#ff00ff',
+  White: '#ffffff'
+}
 const QUALITY_SCALES = { Low: 0.5, Medium: 0.75, High: 1 }
 
 // Esri public tile services: no API key required (attribution is mandatory)
@@ -170,11 +178,13 @@ function createSceneExtras(scene) {
   const ambient = new THREE.AmbientLight(0xffffff)
   globe.lights([ambient])
   const nightShade = createNightShade(globeRadius)
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture('#ffd600'),
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  }))
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture('#ffd600'),
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  )
   sprite.scale.setScalar(SUN_SIZE)
   sun = { ambient, sprite, nightShade }
 
@@ -381,7 +391,11 @@ function onPointerDown(event) {
 
 // Clicking a catalog point selects it; dragging the globe does not
 function onClick(event) {
-  if (!pointerDown || Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > CLICK_TOLERANCE_PX) return
+  if (
+    !pointerDown ||
+    Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > CLICK_TOLERANCE_PX
+  )
+    return
   const { x, y, width, height } = pointerPosition(event)
   const id = catalogLayer?.pick(x, y, width, height)
   if (id) emit('select', id)
@@ -457,15 +471,27 @@ watch(() => settings.baseMap, applyBaseMap)
 watch(() => [settings.showAtmosphere, settings.showGrid, settings.showStars], applyGlobeLook)
 watch(() => [settings.enableLighting, settings.imageryBrightness, settings.showSun], applyLighting)
 watch(() => settings.renderQuality, applyQuality)
-watch(() => settings.timeSpeed, speed => clock.setSpeed(speed))
-watch(() => settings.showOrbits, isVisible => orbitLayer?.setVisible(isVisible))
-watch(() => settings.pointSize, (size) => {
-  if (marker) marker.material.size = size
-})
+watch(
+  () => settings.timeSpeed,
+  speed => clock.setSpeed(speed)
+)
+watch(
+  () => settings.showOrbits,
+  isVisible => orbitLayer?.setVisible(isVisible)
+)
+watch(
+  () => settings.pointSize,
+  size => {
+    if (marker) marker.material.size = size
+  }
+)
 // These change the orbit lines, which are redrawn on the next frame
-watch(() => [settings.orbitColor, settings.orbitWidth, settings.orbitStyle, settings.showSunlight], () => {
-  isOrbitStale = true
-})
+watch(
+  () => [settings.orbitColor, settings.orbitWidth, settings.orbitStyle, settings.showSunlight],
+  () => {
+    isOrbitStale = true
+  }
+)
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(frameId)
@@ -509,7 +535,10 @@ onBeforeUnmount(() => {
   color: #fff;
   font: 600 0.95rem sans-serif;
   white-space: nowrap;
-  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000,
+    0 0 6px #000;
   pointer-events: none;
 }
 

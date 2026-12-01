@@ -13,7 +13,7 @@ export function useDebouncedRef(source, delayMs = SEARCH_DEBOUNCE_MS) {
     timeout = null
   }
 
-  watch(source, (value) => {
+  watch(source, value => {
     cancel()
     timeout = setTimeout(() => {
       timeout = null

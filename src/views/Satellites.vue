@@ -2,13 +2,21 @@
   <v-container class="catalog">
     <header class="catalog-header">
       <div>
-        <div class="eyebrow"><v-icon icon="mdi-satellite-variant" size="small" /> {{ t('catalog.eyebrow') }}</div>
+        <div class="eyebrow">
+          <v-icon icon="mdi-satellite-variant" size="small" /> {{ t('catalog.eyebrow') }}
+        </div>
         <h1 class="text-h4 font-weight-bold">{{ t('nav.satellites') }}</h1>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          {{ isLoading ? t('catalog.loading') : t('catalog.count', { shown: formatCount(filtered.length), total: formatCount(rows.length) }) }}
+          {{
+            isLoading
+              ? t('catalog.loading')
+              : t('catalog.count', { shown: formatCount(filtered.length), total: formatCount(rows.length) })
+          }}
         </p>
       </div>
-      <v-btn to="/globe" variant="tonal" prepend-icon="mdi-earth" rounded="lg">{{ t('catalog.openGlobe') }}</v-btn>
+      <v-btn to="/globe" variant="tonal" prepend-icon="mdi-earth" rounded="lg">{{
+        t('catalog.openGlobe')
+      }}</v-btn>
     </header>
 
     <v-alert v-if="notice" :type="rows.length ? 'warning' : 'error'" variant="tonal" class="mb-4" closable>
@@ -28,7 +36,9 @@
     />
 
     <v-chip-group v-model="orbitFilter" class="filters" selected-class="text-primary" mandatory>
-      <v-chip :value="ALL_ORBITS" variant="tonal" filter>{{ t('catalog.all', { count: formatCount(rows.length) }) }}</v-chip>
+      <v-chip :value="ALL_ORBITS" variant="tonal" filter>{{
+        t('catalog.all', { count: formatCount(rows.length) })
+      }}</v-chip>
       <v-chip v-for="cls in ORBIT_CLASSES" :key="cls.key" :value="cls.key" variant="tonal" filter>
         <span class="dot" :style="{ backgroundColor: cls.color }" />
         {{ cls.key }} {{ formatCount(counts[cls.key] ?? 0) }}

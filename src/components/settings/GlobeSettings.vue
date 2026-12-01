@@ -52,5 +52,7 @@ const TOGGLES = [
 const { t } = useI18n()
 const { settings } = useSettings()
 
-const baseMapOptions = computed(() => BASE_MAPS.map(value => ({ value, title: t(`settings.baseMaps.${value}`) })))
+const baseMapOptions = computed(() =>
+  BASE_MAPS.map(value => ({ value, title: t(`settings.baseMaps.${value}`) }))
+)
 </script>

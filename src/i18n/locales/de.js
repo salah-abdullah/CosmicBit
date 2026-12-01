@@ -22,8 +22,10 @@ export default {
     overview: 'Übersicht'
   },
   load: {
-    error: 'Satellitendaten können gerade nicht geladen werden. Prüfe deine Verbindung oder wähle unter Einstellungen → Daten eine andere Datenquelle.',
-    fallback: 'Die gewählte Datenquelle ist nicht erreichbar, daher wird ein kleinerer Satellitenbestand aus einer Ersatzquelle angezeigt. Die Quelle lässt sich unter Einstellungen → Daten ändern.'
+    error:
+      'Satellitendaten können gerade nicht geladen werden. Prüfe deine Verbindung oder wähle unter Einstellungen → Daten eine andere Datenquelle.',
+    fallback:
+      'Die gewählte Datenquelle ist nicht erreichbar, daher wird ein kleinerer Satellitenbestand aus einer Ersatzquelle angezeigt. Die Quelle lässt sich unter Einstellungen → Daten ändern.'
   },
   sources: {
     active: 'CelesTrak',
@@ -128,7 +130,8 @@ export default {
     capacityWh: 'Batterie',
     loadW: 'Verbrauch',
     solarW: 'Solarzellen',
-    assumptions: 'Simulation: Wann der Satellit im Sonnenlicht oder im Schatten ist, wird aus seiner Bahn berechnet; Batteriegröße, Verbrauch und Solarleistung sind Annahmen, die Sie ändern können.',
+    assumptions:
+      'Simulation: Wann der Satellit im Sonnenlicht oder im Schatten ist, wird aus seiner Bahn berechnet; Batteriegröße, Verbrauch und Solarleistung sind Annahmen, die Sie ändern können.',
     empty: 'Wählen Sie einen Satelliten, um sein simuliertes Energiebudget zu sehen.'
   },
   mission: {
@@ -143,7 +146,8 @@ export default {
     view: 'Missionsansicht',
     viewSub: 'NORAD {id} · live · vorheriger, aktueller und nächster Umlauf',
     selectHint: 'Wähle einen Satelliten aus der Beobachtungsliste',
-    viewEmpty: 'Füge Satelliten zur Beobachtungsliste hinzu, um hier Live-Position, Bodenspur und Umlauf zu sehen.',
+    viewEmpty:
+      'Füge Satelliten zur Beobachtungsliste hinzu, um hier Live-Position, Bodenspur und Umlauf zu sehen.',
     groundTrack: 'Bodenspur von {name}',
     mapLegend: 'Kartenlegende',
     night: 'Nacht',
@@ -319,7 +323,8 @@ export default {
     orbitWidth: 'Linienstärke der Bahn',
     orbitWidthDesc: 'Stärke in Pixeln.',
     sunlight: 'Sonnenlicht und Schatten',
-    sunlightDesc: 'Markiert die Teile der Bahn, auf denen der Satellit im Erdschatten liegt und statt mit seinen Solarzellen mit Batteriestrom arbeitet.',
+    sunlightDesc:
+      'Markiert die Teile der Bahn, auf denen der Satellit im Erdschatten liegt und statt mit seinen Solarzellen mit Batteriestrom arbeitet.',
     pointSize: 'Satellitengröße',
     pointSizeDesc: 'Größe des Satellitenpunkts.',
     label: 'Satellitenname',
@@ -343,7 +348,8 @@ export default {
     fps: 'FPS-Anzeige',
     fpsDesc: 'Bilder pro Sekunde auf dem Globus anzeigen.',
     dataSource: 'Datenquelle',
-    dataSourceDesc: 'Woher die Satellitenbahnen (TLEs) geladen werden. Ist die gewählte Quelle nicht erreichbar, nutzt die App die anderen. Nach einer Änderung die Seite neu laden.',
+    dataSourceDesc:
+      'Woher die Satellitenbahnen (TLEs) geladen werden. Ist die gewählte Quelle nicht erreichbar, nutzt die App die anderen. Nach einer Änderung die Seite neu laden.',
     dataCredits: 'Quellennachweis',
     dataCreditsDesc: 'Bahndaten und Erdbilder, die CosmicBit verwendet.'
   }

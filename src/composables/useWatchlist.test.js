@@ -40,5 +40,4 @@ describe('useWatchlist', () => {
     expect(add('extra')).toBe(false)
     expect(ids.value).toHaveLength(MAX_WATCHED)
   })
-
 })

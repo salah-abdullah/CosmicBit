@@ -22,10 +22,14 @@ export function useLiveFleet(getSatellites) {
     positions.value = next
   }
 
-  watch(getSatellites, (list) => {
-    satrecs = new Map(list.map(sat => [sat.id, satellite.twoline2satrec(sat.tleLine1, sat.tleLine2)]))
-    refresh()
-  }, { immediate: true })
+  watch(
+    getSatellites,
+    list => {
+      satrecs = new Map(list.map(sat => [sat.id, satellite.twoline2satrec(sat.tleLine1, sat.tleLine2)]))
+      refresh()
+    },
+    { immediate: true }
+  )
 
   onMounted(() => {
     timer = setInterval(refresh, UPDATE_INTERVAL_MS)

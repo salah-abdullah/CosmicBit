@@ -25,8 +25,14 @@ const { live } = useLiveSatellite(() => props.satellite)
 const tiles = computed(() => {
   const position = live.value
   return [
-    { label: t('fields.latitude'), value: position ? formatLatitude(position.lat, settings.coordinateFormat) : DASH },
-    { label: t('fields.longitude'), value: position ? formatLongitude(position.lon, settings.coordinateFormat) : DASH },
+    {
+      label: t('fields.latitude'),
+      value: position ? formatLatitude(position.lat, settings.coordinateFormat) : DASH
+    },
+    {
+      label: t('fields.longitude'),
+      value: position ? formatLongitude(position.lon, settings.coordinateFormat) : DASH
+    },
     { label: t('fields.altitude'), value: formatDistanceKm(position?.altKm, settings.distanceUnit) },
     { label: t('fields.velocity'), value: position ? formatSpeed(position.speedKmS) : DASH }
   ]

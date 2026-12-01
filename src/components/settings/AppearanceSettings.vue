@@ -45,7 +45,7 @@ const { settings } = useSettings()
 
 const isDark = computed({
   get: () => settings.theme === 'dark',
-  set: (value) => {
+  set: value => {
     settings.theme = value ? 'dark' : 'light'
   }
 })

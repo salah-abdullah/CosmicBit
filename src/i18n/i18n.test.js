@@ -26,7 +26,11 @@ const english = new Map(flatten(en))
 
 describe('translations', () => {
   it.each(Object.entries(TRANSLATIONS))('%s has exactly the English keys', (_code, messages) => {
-    expect(flatten(messages).map(([key]) => key).sort()).toEqual([...english.keys()].sort())
+    expect(
+      flatten(messages)
+        .map(([key]) => key)
+        .sort()
+    ).toEqual([...english.keys()].sort())
   })
 
   it.each(Object.entries(TRANSLATIONS))('%s uses the same placeholders as English', (_code, messages) => {

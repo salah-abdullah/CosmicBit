@@ -22,8 +22,10 @@ export default {
     overview: 'Overview'
   },
   load: {
-    error: 'Unable to load satellite data at this time. Check your connection or pick another data source in Settings → Data.',
-    fallback: 'Your selected data source is unavailable, so a smaller set of satellites from a backup source is shown. You can change the source in Settings → Data.'
+    error:
+      'Unable to load satellite data at this time. Check your connection or pick another data source in Settings → Data.',
+    fallback:
+      'Your selected data source is unavailable, so a smaller set of satellites from a backup source is shown. You can change the source in Settings → Data.'
   },
   sources: {
     active: 'CelesTrak',
@@ -60,7 +62,7 @@ export default {
     previous: 'Previous orbit',
     current: 'Current orbit',
     next: 'Next orbit',
-    shadow: 'In Earth\'s shadow',
+    shadow: "In Earth's shadow",
     now: 'Now',
     legend: 'Orbit legend'
   },
@@ -89,7 +91,7 @@ export default {
     highestApogee: 'Highest apogee',
     shortestOrbit: 'Shortest orbit',
     orbitClasses: 'Orbit classes',
-    orbitClassesSub: 'From each satellite\'s period and eccentricity',
+    orbitClassesSub: "From each satellite's period and eccentricity",
     orbitClassesAria: 'Satellites by orbit class',
     launches: 'Launches by year',
     launchesSub: 'Active satellites by launch year',
@@ -112,8 +114,8 @@ export default {
   power: {
     title: 'Power and battery',
     subtitle: 'Simulated battery over the previous, current and next orbit',
-    chartAria: 'Simulated battery level over three orbits; shaded areas are Earth\'s shadow',
-    axisNote: 'Minutes from now. Shaded areas: in Earth\'s shadow.',
+    chartAria: "Simulated battery level over three orbits; shaded areas are Earth's shadow",
+    axisNote: "Minutes from now. Shaded areas: in Earth's shadow.",
     battery: 'Battery now',
     state: 'State',
     states: {
@@ -128,7 +130,8 @@ export default {
     capacityWh: 'Battery',
     loadW: 'Load',
     solarW: 'Solar panels',
-    assumptions: 'Simulation: when the satellite is sunlit and when it is in shadow is calculated from its orbit; battery size, load and panel power are assumptions you can change.',
+    assumptions:
+      'Simulation: when the satellite is sunlit and when it is in shadow is calculated from its orbit; battery size, load and panel power are assumptions you can change.',
     empty: 'Select a satellite to see its simulated power budget.'
   },
   mission: {
@@ -226,7 +229,7 @@ export default {
       apogee: 'Apogee',
       apogeeHint: 'Highest point of the orbit above the surface',
       semiMajorAxis: 'Semi-major axis',
-      semiMajorAxisHint: 'Half the longest diameter of the orbit ellipse, from Earth\'s centre',
+      semiMajorAxisHint: "Half the longest diameter of the orbit ellipse, from Earth's centre",
       eccentricity: 'Eccentricity',
       eccentricityHint: '0 is a perfect circle; closer to 1 is more stretched',
       inclination: 'Inclination',
@@ -286,7 +289,7 @@ export default {
     coordinateFormatDesc: 'Decimal (12.34°) or degrees-minutes-seconds.',
     decimal: 'Decimal',
     baseMap: 'Base map',
-    baseMapDesc: 'Imagery drawn on the Earth\'s surface.',
+    baseMapDesc: "Imagery drawn on the Earth's surface.",
     baseMaps: {
       Satellite: 'Satellite',
       Street: 'Street',
@@ -296,7 +299,7 @@ export default {
     brightness: 'Map brightness',
     brightnessDesc: 'Dim or brighten the base map.',
     atmosphere: 'Atmosphere',
-    atmosphereDesc: 'Glow around the Earth\'s edge.',
+    atmosphereDesc: "Glow around the Earth's edge.",
     lighting: 'Day / night lighting',
     lightingDesc: 'Shade the night side. Uses more GPU.',
     grid: 'Grid lines',
@@ -319,7 +322,8 @@ export default {
     orbitWidth: 'Orbit line width',
     orbitWidthDesc: 'Thickness in pixels.',
     sunlight: 'Sunlight and shadow',
-    sunlightDesc: 'Mark the parts of the orbit where the satellite is in Earth\'s shadow and runs on battery power instead of its solar panels.',
+    sunlightDesc:
+      "Mark the parts of the orbit where the satellite is in Earth's shadow and runs on battery power instead of its solar panels.",
     pointSize: 'Satellite size',
     pointSizeDesc: 'Size of the satellite dot.',
     label: 'Satellite name',
@@ -343,7 +347,8 @@ export default {
     fps: 'FPS counter',
     fpsDesc: 'Show frames per second on the globe.',
     dataSource: 'Data source',
-    dataSourceDesc: 'Where satellite orbits (TLEs) are loaded from. If the chosen source is down, the app falls back to the others. Reload the page after changing it.',
+    dataSourceDesc:
+      'Where satellite orbits (TLEs) are loaded from. If the chosen source is down, the app falls back to the others. Reload the page after changing it.',
     dataCredits: 'Data credits',
     dataCreditsDesc: 'Orbital data and Earth imagery used by CosmicBit.'
   }

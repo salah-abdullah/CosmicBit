@@ -1,7 +1,18 @@
 <template>
   <div class="track-map">
-    <svg :viewBox="`0 ${VIEW_TOP} ${MAP_WIDTH} ${VIEW_HEIGHT}`" role="img" :aria-label="t('mission.groundTrack', { name: label })">
-      <image :href="MAP_IMAGE" x="0" y="0" :width="MAP_WIDTH" :height="MAP_HEIGHT" preserveAspectRatio="none" />
+    <svg
+      :viewBox="`0 ${VIEW_TOP} ${MAP_WIDTH} ${VIEW_HEIGHT}`"
+      role="img"
+      :aria-label="t('mission.groundTrack', { name: label })"
+    >
+      <image
+        :href="MAP_IMAGE"
+        x="0"
+        y="0"
+        :width="MAP_WIDTH"
+        :height="MAP_HEIGHT"
+        preserveAspectRatio="none"
+      />
       <!-- Night side: everything beyond the terminator, softened with a blur -->
       <defs>
         <filter id="night-blur" x="-5%" y="-5%" width="110%" height="110%">
@@ -186,7 +197,9 @@ const nowMs = ref(Date.now())
 let nightTimer = null
 
 onMounted(() => {
-  nightTimer = setInterval(() => { nowMs.value = Date.now() }, NIGHT_REFRESH_MS)
+  nightTimer = setInterval(() => {
+    nowMs.value = Date.now()
+  }, NIGHT_REFRESH_MS)
 })
 onBeforeUnmount(() => clearInterval(nightTimer))
 
@@ -216,9 +229,7 @@ const fleetDots = computed(() =>
   props.fleet.map(({ id, label, lat, lon }) => ({ id, label, ...project(lat, lon) }))
 )
 
-const marker = computed(() =>
-  props.position ? project(props.position.lat, props.position.lon) : null
-)
+const marker = computed(() => (props.position ? project(props.position.lat, props.position.lon) : null))
 </script>
 
 <style scoped>
@@ -352,11 +363,19 @@ svg {
 }
 
 @keyframes pulse {
-  from { transform: scale(0.4); opacity: 1; }
-  to { transform: scale(1.2); opacity: 0; }
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marker-pulse { animation: none; }
+  .marker-pulse {
+    animation: none;
+  }
 }
 </style>

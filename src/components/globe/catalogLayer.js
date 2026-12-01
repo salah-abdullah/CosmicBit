@@ -13,7 +13,13 @@ const PICK_RADIUS_PX = 8
 
 function createPoints(size, texture, extra = {}) {
   const geometry = new THREE.BufferGeometry()
-  const material = new THREE.PointsMaterial({ size, sizeAttenuation: false, map: texture, alphaTest: 0.5, ...extra })
+  const material = new THREE.PointsMaterial({
+    size,
+    sizeAttenuation: false,
+    map: texture,
+    alphaTest: 0.5,
+    ...extra
+  })
   const points = new THREE.Points(geometry, material)
   // Positions change every second, so a cached bounding sphere would cull visible points
   points.frustumCulled = false
@@ -52,7 +58,12 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
   // Packs the satellites that have a position and pass the filter into the point buffers
   function rebuild() {
     if (!latestPositions) return
-    drawn = packScenePositions(latestPositions, index => isVisible(satellites[index].id), globeRadius, positionBuffer)
+    drawn = packScenePositions(
+      latestPositions,
+      index => isVisible(satellites[index].id),
+      globeRadius,
+      positionBuffer
+    )
     drawn.forEach((satIndex, pointIndex) => satellites[satIndex].color.toArray(colorBuffer, pointIndex * 3))
     points.geometry.attributes.position.needsUpdate = true
     points.geometry.attributes.color.needsUpdate = true
@@ -66,7 +77,7 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
     latestPositions = data.positions
     rebuild()
   }
-  worker.onerror = (error) => console.error('Catalog propagation worker failed', error)
+  worker.onerror = error => console.error('Catalog propagation worker failed', error)
 
   function requestPositions() {
     if (isWaiting || satellites.length === 0) return
@@ -85,8 +96,14 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
       satellites = list.map(({ id, color }) => ({ id, color: new THREE.Color(color) }))
       positionBuffer = new Float32Array(satellites.length * 3)
       colorBuffer = new Float32Array(satellites.length * 3)
-      points.geometry.setAttribute('position', new THREE.BufferAttribute(positionBuffer, 3).setUsage(THREE.DynamicDrawUsage))
-      points.geometry.setAttribute('color', new THREE.BufferAttribute(colorBuffer, 3).setUsage(THREE.DynamicDrawUsage))
+      points.geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(positionBuffer, 3).setUsage(THREE.DynamicDrawUsage)
+      )
+      points.geometry.setAttribute(
+        'color',
+        new THREE.BufferAttribute(colorBuffer, 3).setUsage(THREE.DynamicDrawUsage)
+      )
       points.geometry.setDrawRange(0, 0) // drawn once the first positions arrive
       drawn = []
       latestPositions = null

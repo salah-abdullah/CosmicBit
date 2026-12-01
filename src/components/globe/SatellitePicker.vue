@@ -50,7 +50,9 @@
       <div>
         <div class="text-subtitle-2">{{ t('globe.allSatellites') }}</div>
         <div class="text-caption text-medium-emphasis">
-          {{ settings.showCatalog ? t('globe.shown', { count: formatCount(visibleCount) }) : t('globe.hidden') }}
+          {{
+            settings.showCatalog ? t('globe.shown', { count: formatCount(visibleCount) }) : t('globe.hidden')
+          }}
         </div>
       </div>
       <v-switch
@@ -64,12 +66,25 @@
     </div>
     <template v-if="settings.showCatalog">
       <v-chip-group v-model="orbitFilter" multiple column class="mt-1">
-        <v-chip v-for="cls in ORBIT_CLASSES" :key="cls.key" :value="cls.key" size="small" variant="tonal" filter>
+        <v-chip
+          v-for="cls in ORBIT_CLASSES"
+          :key="cls.key"
+          :value="cls.key"
+          size="small"
+          variant="tonal"
+          filter
+        >
           <span class="dot" :style="{ backgroundColor: cls.color }" />
           {{ cls.key }} {{ formatCount(classCounts[cls.key] ?? 0) }}
         </v-chip>
       </v-chip-group>
-      <v-checkbox v-model="watchlistOnly" :label="t('globe.watchlistOnly')" density="compact" hide-details color="primary" />
+      <v-checkbox
+        v-model="watchlistOnly"
+        :label="t('globe.watchlistOnly')"
+        density="compact"
+        hide-details
+        color="primary"
+      />
     </template>
   </v-card>
 </template>

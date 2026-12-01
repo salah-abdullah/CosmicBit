@@ -2,7 +2,9 @@
   <div class="setting-row">
     <div class="setting-text">
       <div class="setting-title">{{ title }}</div>
-      <div class="setting-desc"><slot name="description">{{ description }}</slot></div>
+      <div class="setting-desc">
+        <slot name="description">{{ description }}</slot>
+      </div>
     </div>
     <!-- The control; give wide ones (selects, sliders) class="setting-control" -->
     <slot />

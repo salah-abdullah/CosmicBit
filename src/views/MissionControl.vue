@@ -75,6 +75,8 @@ const fleetDots = computed(() =>
 }
 
 @media (max-width: 599px) {
-  .mission { padding: 16px 16px 32px; }
+  .mission {
+    padding: 16px 16px 32px;
+  }
 }
 </style>

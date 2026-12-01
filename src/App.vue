@@ -72,23 +72,35 @@ const { t, locale } = useI18n()
 const { settings } = useSettings()
 
 // The saved theme is the source of truth; Vuetify's theme follows it.
-watch(() => settings.theme, (name) => {
-  theme.global.name.value = name
-}, { immediate: true })
+watch(
+  () => settings.theme,
+  name => {
+    theme.global.name.value = name
+  },
+  { immediate: true }
+)
 
 // Same for the language: app text, Vuetify's own text, numbers and the page's lang attribute
-watch(() => settings.locale, (code) => {
-  locale.value = code
-  vuetifyLocale.current.value = code
-  numberLocale.value = code
-  document.documentElement.lang = code
-  document.documentElement.dir = isRtl(code) ? 'rtl' : 'ltr'
-}, { immediate: true })
+watch(
+  () => settings.locale,
+  code => {
+    locale.value = code
+    vuetifyLocale.current.value = code
+    numberLocale.value = code
+    document.documentElement.lang = code
+    document.documentElement.dir = isRtl(code) ? 'rtl' : 'ltr'
+  },
+  { immediate: true }
+)
 
 // Browser tab shows the current page, e.g. "Globe · CosmicBit"
-watch([() => route.meta.titleKey, locale], ([titleKey]) => {
-  document.title = titleKey ? `${t(titleKey)} · ${APP_NAME}` : APP_NAME
-}, { immediate: true })
+watch(
+  [() => route.meta.titleKey, locale],
+  ([titleKey]) => {
+    document.title = titleKey ? `${t(titleKey)} · ${APP_NAME}` : APP_NAME
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>

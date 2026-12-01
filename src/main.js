@@ -31,4 +31,10 @@ const vuetify = createVuetify({
   }
 })
 
-createApp(App).use(pinia).use(VueQueryPlugin, { queryClient }).use(router).use(i18n).use(vuetify).mount('#app')
+createApp(App)
+  .use(pinia)
+  .use(VueQueryPlugin, { queryClient })
+  .use(router)
+  .use(i18n)
+  .use(vuetify)
+  .mount('#app')

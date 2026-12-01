@@ -62,7 +62,7 @@ export function sunDirectionECI(date) {
   return {
     x: Math.cos(eclipticLongitude),
     y: Math.cos(obliquity) * Math.sin(eclipticLongitude),
-    z: Math.sin(obliquity) * Math.sin(eclipticLongitude),
+    z: Math.sin(obliquity) * Math.sin(eclipticLongitude)
   }
 }
 
@@ -88,7 +88,7 @@ export function subsolarPoint(date) {
   return {
     lat: Math.asin(sun.z) / DEG_TO_RAD,
     // Normalise to [−180, +180].
-    lon: ((((longitude + 180) % 360) + 360) % 360) - 180,
+    lon: ((((longitude + 180) % 360) + 360) % 360) - 180
   }
 }
 

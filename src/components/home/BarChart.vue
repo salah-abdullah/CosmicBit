@@ -40,14 +40,16 @@ function barGradient({ chart }) {
 
 const chartData = computed(() => ({
   labels: props.items.map(item => item.label),
-  datasets: [{
-    // An empty bar is left out, so a zero never shows as a sliver
-    data: props.items.map(item => item.value || null),
-    backgroundColor: barGradient,
-    borderRadius: { topLeft: BAR_RADIUS, topRight: BAR_RADIUS },
-    borderSkipped: false,
-    maxBarThickness: 48
-  }]
+  datasets: [
+    {
+      // An empty bar is left out, so a zero never shows as a sliver
+      data: props.items.map(item => item.value || null),
+      backgroundColor: barGradient,
+      borderRadius: { topLeft: BAR_RADIUS, topRight: BAR_RADIUS },
+      borderSkipped: false,
+      maxBarThickness: 48
+    }
+  ]
 }))
 
 const chartOptions = computed(() => ({
