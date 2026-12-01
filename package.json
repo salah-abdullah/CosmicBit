@@ -1,7 +1,28 @@
 {
   "name": "cosmic-bit",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Live satellite tracking in the browser: 3D globe, catalog and mission control from public TLE data. Vue 3, three.js, satellite.js.",
+  "keywords": [
+    "satellite",
+    "tle",
+    "sgp4",
+    "orbit",
+    "globe",
+    "three.js",
+    "vue",
+    "vuetify",
+    "satellite.js",
+    "visualization"
+  ],
+  "homepage": "https://github.com/salah-abdullah/CosmicBit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/salah-abdullah/CosmicBit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/salah-abdullah/CosmicBit/issues"
+  },
   "license": "MIT",
   "author": "Salah Abdullah",
   "type": "module",
