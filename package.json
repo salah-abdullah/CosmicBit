@@ -13,7 +13,9 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write src",
-    "prepare": "husky"
+    "prepare": "husky",
+    "branch": "node scripts/git-flow.mjs branch",
+    "pr": "node scripts/git-flow.mjs pr"
   },
   "dependencies": {
     "@fontsource/space-grotesk": "^5.3.0",
