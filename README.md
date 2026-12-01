@@ -9,13 +9,17 @@ Built with **Vue 3**, **Pinia**, **TanStack Query**, **Vuetify 3**, **globe.gl**
 
 ![CosmicBit showcase: live globe, dashboard, catalog and mission control](docs/screenshots/showcase.gif)
 
+[![Watch the full showcase video](docs/screenshots/showcase-poster.jpg)](docs/screenshots/showcase.mp4)
+
+[Watch the full showcase video (MP4)](docs/screenshots/showcase.mp4)
+
 ## Features
 
 | Route | What it does |
 | --- | --- |
 | `/home` | Analytics dashboard: catalog size, orbit-class donut (LEO/MEO/GEO/HEO), launches per year, altitude histogram, top constellations, TLE freshness |
 | `/globe` | 3D globe with the **whole catalog as live points** coloured by orbit class, hover tooltips, click-to-track with orbit paths (parts in Earth's shadow highlighted) and live telemetry; selection is kept in the URL (`?sat=25544`) |
-| `/satellites` | Searchable, paginated catalog with sortable perigee, apogee, period, inclination, eccentricity and TLE age |
+| `/satellites` | Searchable, paginated catalog with sortable launch, perigee, apogee, period, inclination, eccentricity, rev/day and TLE age |
 | `/satellites/:id` | Every TLE field decoded (B*, RAAN, epoch, mod-10 checksum check), live position and a 3D view |
 | `/mission` | Watchlist of up to 12 satellites with a ground-track map of previous/current/next orbit, the day/night terminator, live telemetry and a **simulated battery chart** (real sunlight/eclipse timing, adjustable capacity, load and solar power) |
 | `/settings` | Theme, language, base map, atmosphere, grid, day/night lighting, orbit style and colour, units, coordinate format, data source, all saved locally |
