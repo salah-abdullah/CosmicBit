@@ -95,31 +95,33 @@ with an analytics dashboard, a sortable catalog, a TLE decoder and a mission-con
 
 <div align="center">
 
-| ~10k | 1 | 1 Hz | 0 | 63 |
-| :---: | :---: | :---: | :---: | :---: |
+|            ~10k            |                1                |             1 Hz             |        0        |     63     |
+| :------------------------: | :-----------------------------: | :--------------------------: | :-------------: | :--------: |
 | satellites propagated live | draw call for the whole catalog | refresh, off the main thread | backend servers | unit tests |
 
 </div>
 
 ### Engineering decisions
 
-| Challenge | Solution |
-| --- | --- |
-| SGP4 for ~10k satellites drops frames on the main thread | A **Web Worker** receives the TLEs once, then only a timestamp each second, and returns positions in one **transferred** `Float64Array` |
-| One three.js object per satellite does not scale | The catalog is a **single `THREE.Points` cloud** whose position buffer is rewritten in place: one draw call. Hover and click pick the nearest point on screen and skip points behind the Earth |
-| globe.gl data layers rebuild geometry on every change | They are used only for the Earth. Everything that moves every second is plain three.js |
-| Several pages need the same catalog | A **TanStack Query** wrapper (`useSatelliteCatalog`) gives every page one shared request and one in-memory copy. Refresh or a data-source switch reloads it in place |
-| Providers go down or block heavy clients | `services/tle.js` walks a **list of providers**, honours an `AbortSignal`, and skips a host that answers 403/429 for 2 hours across reloads |
-| Fetched TLEs are untrusted | Only **complete 3-line blocks** with matching catalog numbers on both lines are accepted, and only the newest element set per satellite is kept |
-| Decayed or stale TLEs produce `NaN` or `null` | Every propagation result is checked with `Number.isFinite` before it reaches the scene |
-| km, Earth-centred frames and a scene sphere of radius 100 | The conversion lives in **one module** (`utils/globeCoords.js`), nowhere else |
-| Satellite names come from third parties | Rendered as text, **never with `v-html`** |
-| `localStorage` can hold anything | Settings are parsed in `try/catch` and **merged over defaults** before use |
-| Power needs to follow the real sun | `sun.js` computes the sun direction, a cylindrical Earth-shadow test and the terminator. `battery.js` and `power.js` turn the sunlit/eclipse timeline of three orbits into a charge curve |
-| Third-party requests have privacy costs | Fonts and the mission map's imagery ship with the app. Besides the data providers, only the globe's Esri tiles come from another server |
-| globe.gl moved off CesiumJS | Lighter stack built mostly on MIT libraries. The trade-off: no 2D/Columbus view and a spherical Earth, which is invisible at satellite scale |
+| Challenge                                                 | Solution                                                                                                                                                                                       |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SGP4 for ~10k satellites drops frames on the main thread  | A **Web Worker** receives the TLEs once, then only a timestamp each second, and returns positions in one **transferred** `Float64Array`                                                        |
+| One three.js object per satellite does not scale          | The catalog is a **single `THREE.Points` cloud** whose position buffer is rewritten in place: one draw call. Hover and click pick the nearest point on screen and skip points behind the Earth |
+| globe.gl data layers rebuild geometry on every change     | They are used only for the Earth. Everything that moves every second is plain three.js                                                                                                         |
+| Several pages need the same catalog                       | A **TanStack Query** wrapper (`useSatelliteCatalog`) gives every page one shared request and one in-memory copy. Refresh or a data-source switch reloads it in place                           |
+| Providers go down or block heavy clients                  | `services/tle.js` walks a **list of providers**, honours an `AbortSignal`, and skips a host that answers 403/429 for 2 hours across reloads                                                    |
+| Fetched TLEs are untrusted                                | Only **complete 3-line blocks** with matching catalog numbers on both lines are accepted, and only the newest element set per satellite is kept                                                |
+| Decayed or stale TLEs produce `NaN` or `null`             | Every propagation result is checked with `Number.isFinite` before it reaches the scene                                                                                                         |
+| km, Earth-centred frames and a scene sphere of radius 100 | The conversion lives in **one module** (`utils/globeCoords.js`), nowhere else                                                                                                                  |
+| Satellite names come from third parties                   | Rendered as text, **never with `v-html`**                                                                                                                                                      |
+| `localStorage` can hold anything                          | Settings are parsed in `try/catch` and **merged over defaults** before use                                                                                                                     |
+| Power needs to follow the real sun                        | `sun.js` computes the sun direction, a cylindrical Earth-shadow test and the terminator. `battery.js` and `power.js` turn the sunlit/eclipse timeline of three orbits into a charge curve      |
+| Third-party requests have privacy costs                   | Fonts and the mission map's imagery ship with the app. Besides the data providers, only the globe's Esri tiles come from another server                                                        |
+| globe.gl moved off CesiumJS                               | Lighter stack built mostly on MIT libraries. The trade-off: no 2D/Columbus view and a spherical Earth, which is invisible at satellite scale                                                   |
 
 ### Architecture
+
+A longer write-up of the data flow and the reasoning behind these choices is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```mermaid
 flowchart LR
@@ -179,16 +181,34 @@ src/
 - [x] **Clean teardown**: three.js geometries, the worker and the WebGL context are released on unmount
 - [x] **Private by design**: no account, no backend, no tracking
 
+## 🚧 Limitations and roadmap
+
+Known limits, stated up front:
+
+- **TLE accuracy decays with age.** SGP4 positions drift by roughly a kilometre per day for low orbits, so the app shows how old each element set is.
+- **Earth's shadow is a cylinder.** The eclipse test ignores the penumbra, which shifts eclipse entry and exit by a few seconds in low orbit. The power numbers (capacity, load, solar output) are adjustable assumptions, not telemetry.
+- **SatNOGS and AMSAT only work in development.** They send no CORS headers, so they go through the dev proxy. Production builds use CelesTrak and the CORS-enabled fallbacks.
+- **No backend means no shared state.** Settings and the watchlist live in the browser's `localStorage` and don't sync between devices.
+- **The globe has no keyboard or screen-reader alternative yet.** The satellite table and detail pages cover the same data as text.
+
+Ideas for next:
+
+- Pass prediction for an observer's location (rise, peak and set times)
+- Coverage reporting in CI and end-to-end smoke tests
+- An accessibility pass on the globe
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit and why.
+
 ## 🧰 Tech stack
 
-| Area | Tools |
-| --- | --- |
-| Framework | Vue 3 (`<script setup>`), Vue Router, Vuetify 3 |
-| 3D | globe.gl, three.js (fat-line orbit paths), satellite.js (SGP4) |
-| State and data | Pinia, TanStack Query (`@tanstack/vue-query`) |
-| Charts | Chart.js with `vue-chartjs` |
-| i18n | vue-i18n (6 languages, RTL support) |
-| Tooling | Vite, Vitest, ESLint, Prettier, GitHub Actions |
+| Area           | Tools                                                          |
+| -------------- | -------------------------------------------------------------- |
+| Framework      | Vue 3 (`<script setup>`), Vue Router, Vuetify 3                |
+| 3D             | globe.gl, three.js (fat-line orbit paths), satellite.js (SGP4) |
+| State and data | Pinia, TanStack Query (`@tanstack/vue-query`)                  |
+| Charts         | Chart.js with `vue-chartjs`                                    |
+| i18n           | vue-i18n (6 languages, RTL support)                            |
+| Tooling        | Vite, Vitest, ESLint, Prettier, GitHub Actions                 |
 
 ## 🚀 Getting started
 
