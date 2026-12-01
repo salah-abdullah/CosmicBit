@@ -95,7 +95,7 @@ with an analytics dashboard, a sortable catalog, a TLE decoder and a mission-con
 
 <div align="center">
 
-|            ~10k            |                1                |             1 Hz             |        0        |     63     |
+|            ~10k            |                1                |             1 Hz             |        0        |    104     |
 | :------------------------: | :-----------------------------: | :--------------------------: | :-------------: | :--------: |
 | satellites propagated live | draw call for the whole catalog | refresh, off the main thread | backend servers | unit tests |
 
