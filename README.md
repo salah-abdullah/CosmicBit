@@ -1,32 +1,125 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="CosmicBit logo" width="96" height="96" />
+
 # CosmicBit
 
+### Every satellite in orbit, live in your browser.
+
+Thousands of real orbital element sets propagated with SGP4 and drawn on an interactive 3D globe,<br/>
+with an analytics dashboard, a sortable catalog, a TLE decoder and a mission-control watchlist, and no backend at all.
+
+<br/>
+
+![Vue 3](https://img.shields.io/badge/Vue_3-42b883?style=for-the-badge&logo=vuedotjs&logoColor=white)
+![Vuetify 3](https://img.shields.io/badge/Vuetify_3-1867C0?style=for-the-badge&logo=vuetify&logoColor=white)
+![three.js](https://img.shields.io/badge/three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
+![Pinia](https://img.shields.io/badge/Pinia-FFD859?style=for-the-badge&logo=pinia&logoColor=black)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+
 [![CI](https://github.com/salah-abdullah/CosmicBit/actions/workflows/ci.yml/badge.svg)](https://github.com/salah-abdullah/CosmicBit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![languages](https://img.shields.io/badge/i18n-EN_·_DE_·_ES_·_FR_·_AR_·_KU-orange?style=flat-square)
+![license](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)
+![backend](https://img.shields.io/badge/backend-none-lightgrey?style=flat-square)
 
-Real-time satellite tracker in the browser. CosmicBit loads thousands of live orbital element sets (TLEs), propagates them with SGP4 and draws them on an interactive 3D globe, with an analytics dashboard, a sortable catalog, a per-satellite TLE decoder and a mission-control watchlist.
+[**Demo**](#-demo) · [**Features**](#-features) · [**Under the hood**](#%EF%B8%8F-under-the-hood) · [**Structure**](#%EF%B8%8F-project-structure) · [**Getting started**](#-getting-started) · [**Contact**](#-contact)
 
-Built with **Vue 3**, **Pinia**, **TanStack Query**, **Vuetify 3**, **globe.gl** / **three.js** and **satellite.js**. Client-only: no backend.
+</div>
 
-![CosmicBit showcase: live globe, dashboard, catalog and mission control](docs/screenshots/showcase.gif)
+<br/>
 
-[![Watch the full showcase video](docs/screenshots/showcase-poster.jpg)](docs/screenshots/showcase.mp4)
+## 🎬 Demo
 
-[Watch the full showcase video (MP4)](docs/screenshots/showcase.mp4)
+<p align="center"><img src="docs/screenshots/showcase.gif" alt="CosmicBit demo: live globe, dashboard, catalog and mission control" width="100%" /></p>
 
-## Features
+<p align="center"><sub>The GIF is compressed. A <b>full-quality video</b> is in <a href="docs/screenshots/showcase.mp4"><code>docs/screenshots/showcase.mp4</code></a>.</sub></p>
 
-| Route | What it does |
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🌍 Live 3D globe <code>/globe</code></h4>
+      The <b>whole catalog as live points</b> coloured by orbit class, with hover tooltips and click-to-track. A selected satellite gets its orbit paths (the part in Earth's shadow highlighted) and live telemetry. The selection lives in the URL (<code>?sat=25544</code>).
+    </td>
+    <td width="50%" valign="top">
+      <h4>📊 Analytics dashboard <code>/home</code></h4>
+      Catalog size, an orbit-class donut (LEO/MEO/GEO/HEO), launches per year, an altitude histogram, top constellations and TLE freshness.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🛰️ Sortable catalog <code>/satellites</code></h4>
+      Searchable, paginated table with launch, perigee, apogee, period, inclination, eccentricity, rev/day and TLE age, all derived from the TLE itself.
+    </td>
+    <td valign="top">
+      <h4>🔬 TLE decoder <code>/satellites/:id</code></h4>
+      Every TLE field decoded (B*, RAAN, epoch, mod-10 checksum check), plus the live position and a 3D view.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🎛️ Mission control <code>/mission</code></h4>
+      A watchlist of up to 12 satellites with a ground-track map of the previous, current and next orbit, the day/night terminator and live telemetry.
+    </td>
+    <td valign="top">
+      <h4>🔋 Simulated battery</h4>
+      A power chart built on real sunlight and eclipse timing, with adjustable capacity, load and solar power.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🔁 Resilient data</h4>
+      CelesTrak first, then automatic fallback across providers. A 2-hour cache, a back-off for hosts that rate-limit you, and an expired cache beats an empty screen.
+    </td>
+    <td valign="top">
+      <h4>🌐 Six languages</h4>
+      English, German, Spanish, French, Arabic (right-to-left layout) and Kurdish Kurmanji, switchable at runtime. Light and dark themes.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>⚙️ Settings <code>/settings</code></h4>
+      Theme, language, base map, atmosphere, grid, day/night lighting, orbit style and colour, units, coordinate format and data source, all saved locally.
+    </td>
+    <td valign="top">
+      <h4>⌨️ Small touches</h4>
+      Press <code>/</code> for quick search from any page, a UTC clock in the header, fullscreen and a one-click catalog refresh.
+    </td>
+  </tr>
+</table>
+
+## ⚙️ Under the hood
+
+<div align="center">
+
+| ~10k | 1 | 1 Hz | 0 | 63 |
+| :---: | :---: | :---: | :---: | :---: |
+| satellites propagated live | draw call for the whole catalog | refresh, off the main thread | backend servers | unit tests |
+
+</div>
+
+### Engineering decisions
+
+| Challenge | Solution |
 | --- | --- |
-| `/home` | Analytics dashboard: catalog size, orbit-class donut (LEO/MEO/GEO/HEO), launches per year, altitude histogram, top constellations, TLE freshness |
-| `/globe` | 3D globe with the **whole catalog as live points** coloured by orbit class, hover tooltips, click-to-track with orbit paths (parts in Earth's shadow highlighted) and live telemetry; selection is kept in the URL (`?sat=25544`) |
-| `/satellites` | Searchable, paginated catalog with sortable launch, perigee, apogee, period, inclination, eccentricity, rev/day and TLE age |
-| `/satellites/:id` | Every TLE field decoded (B*, RAAN, epoch, mod-10 checksum check), live position and a 3D view |
-| `/mission` | Watchlist of up to 12 satellites with a ground-track map of previous/current/next orbit, the day/night terminator, live telemetry and a **simulated battery chart** (real sunlight/eclipse timing, adjustable capacity, load and solar power) |
-| `/settings` | Theme, language, base map, atmosphere, grid, day/night lighting, orbit style and colour, units, coordinate format, data source, all saved locally |
+| SGP4 for ~10k satellites drops frames on the main thread | A **Web Worker** receives the TLEs once, then only a timestamp each second, and returns positions in one **transferred** `Float64Array` |
+| One three.js object per satellite does not scale | The catalog is a **single `THREE.Points` cloud** whose position buffer is rewritten in place: one draw call. Hover and click pick the nearest point on screen and skip points behind the Earth |
+| globe.gl data layers rebuild geometry on every change | They are used only for the Earth. Everything that moves every second is plain three.js |
+| Several pages need the same catalog | A **TanStack Query** wrapper (`useSatelliteCatalog`) gives every page one shared request and one in-memory copy. Refresh or a data-source switch reloads it in place |
+| Providers go down or block heavy clients | `services/tle.js` walks a **list of providers**, honours an `AbortSignal`, and skips a host that answers 403/429 for 2 hours across reloads |
+| Fetched TLEs are untrusted | Only **complete 3-line blocks** with matching catalog numbers on both lines are accepted, and only the newest element set per satellite is kept |
+| Decayed or stale TLEs produce `NaN` or `null` | Every propagation result is checked with `Number.isFinite` before it reaches the scene |
+| km, Earth-centred frames and a scene sphere of radius 100 | The conversion lives in **one module** (`utils/globeCoords.js`), nowhere else |
+| Satellite names come from third parties | Rendered as text, **never with `v-html`** |
+| `localStorage` can hold anything | Settings are parsed in `try/catch` and **merged over defaults** before use |
+| Power needs to follow the real sun | `sun.js` computes the sun direction, a cylindrical Earth-shadow test and the terminator. `battery.js` and `power.js` turn the sunlit/eclipse timeline of three orbits into a charge curve |
+| Third-party requests have privacy costs | Fonts and the mission map's imagery ship with the app. Besides the data providers, only the globe's Esri tiles come from another server |
+| globe.gl moved off CesiumJS | Lighter stack built mostly on MIT libraries. The trade-off: no 2D/Columbus view and a spherical Earth, which is invisible at satellite scale |
 
-Also: `/` quick search, UTC clock, light/dark theme, six languages (English, German, Spanish, French, Arabic with right-to-left layout, Kurdish Kurmanji), and automatic fallback across data providers.
-
-## Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -45,79 +138,96 @@ flowchart LR
   Settings -.-> TLE
 ```
 
-- **`src/services/tle.js`**: fetches TLE text, keeps only valid 3-line blocks, caches it in `localStorage` for 2 hours, and walks a list of providers if the preferred one is down (an expired cache beats an empty screen). Requests can be cancelled with an `AbortSignal`.
-- **`src/composables/useSatelliteCatalog.js`**: a TanStack Query wrapper around `loadSatellites()`. Every page asks for the same query key, so they share one request and one in-memory copy; switching the data source or pressing refresh reloads the catalog in place, without a page reload.
-- **`src/services/stats.js`, `tleElements.js`**: orbit class, period, perigee/apogee (Kepler's third law) and every TLE field, read straight from the text, with no propagation needed.
-- **`src/services/sun.js`, `battery.js`, `power.js`**: sun position, a cylindrical Earth-shadow test and the terminator, plus a simple battery model driven by the sunlit/eclipse timeline of the previous, current and next orbit.
-- **`src/workers/propagate.worker.js`**: runs SGP4 for the whole catalog off the main thread and returns positions in one transferable buffer.
-- **`src/components/globe/EarthGlobe.vue`**: the only globe component. globe.gl provides the Earth (Esri map tiles, atmosphere, grid, camera); the satellites, orbits, stars and Sun are plain three.js objects in its scene. It disposes them, the worker and the WebGL context on unmount.
-- **`src/stores/settings.js`, `watchlist.js`**: Pinia stores. The settings store holds one reactive settings object shared app-wide, validated and merged over defaults when loaded and saved to `localStorage` on every change; the watchlist store adds and removes NORAD ids on top of it. `useSettings()` and `useWatchlist()` in `src/composables/` are thin wrappers that components call.
+Screens are thin: they load data through the shared catalog query, hold page state and lay out components. `EarthGlobe.vue` is the only globe component and disposes its three.js objects, worker and WebGL context on unmount. Orbit maths (class, period, perigee/apogee, TLE fields) is read straight from the TLE text with no propagation, and everything else (stats, sun, battery) is plain, tested modules under `src/services/`.
 
-## Technical decisions
+## 🗂️ Project structure
 
-- **Web Worker for propagation.** SGP4 for ~10k satellites takes long enough to drop frames on the main thread. The worker gets the TLEs once, then only a timestamp each second, and sends back a `Float64Array` that is transferred rather than copied.
-- **One point cloud, not one object per satellite.** The catalog is a single `THREE.Points` whose position buffer is rewritten in place each second: one draw call for thousands of satellites. globe.gl's own data layers rebuild geometry on every change, so they are used only for the Earth itself. Hover and click pick the nearest point on screen, skipping points behind the Earth.
-- **globe.gl instead of CesiumJS.** The globe started on Cesium; it moved to globe.gl (MIT) for a lighter stack built mostly on MIT libraries. The trade-off: no 2D/Columbus views and a spherical rather than ellipsoidal Earth, which is invisible at satellite scale.
-- **1 Hz refresh.** Satellites in LEO move ~7.5 km/s, which is a few pixels per second at globe zoom, so updating every second looks smooth and keeps CPU low. Telemetry events are throttled to the same rate.
-- **Units.** satellite.js works in km in Earth-centred frames; the globe scene is a sphere of radius 100 with differently labelled axes. The conversion happens in one place (`src/utils/globeCoords.js`), and every propagation result is checked with `Number.isFinite` because decayed or stale TLEs produce `NaN` or `null`.
-- **Untrusted data.** Satellite names come from third parties, so they are rendered as text, never with `v-html`. TLE blocks must have matching catalog numbers on both lines, and `localStorage` is parsed in `try/catch` and merged over defaults.
-- **Few third-party requests.** Fonts and the mission map's imagery ship with the app; besides the satellite-data providers, only the 3D globe's Esri map tiles come from another server (German courts have ruled that embedding e.g. Google Fonts from Google's servers without consent breaks the GDPR, so anyone hosting CosmicBit publicly should cover these requests in a privacy policy).
-- **Tests on the data, not the pixels.** Unit tests cover TLE parsing and validation, checksum, element decoding, orbit classification, the catalog table, settings and watchlist handling with real element sets, and check that every language has exactly the same translation keys. Writing them found bugs such as mismatched TLE lines being accepted and name-less feeds being mis-named.
+About 9,000 lines of Vue and JavaScript. Views stay thin and the logic lives in services, composables and stores:
 
-## Getting started
+```text
+src/
+├── components/
+│   ├── common/             PanelCard, OrbitBadge, FactList, ValueTiles, EmptyState
+│   ├── layout/             AppHeader (title, search, data source, clock, theme)
+│   ├── globe/              EarthGlobe, catalog point layer, orbit lines, tooltip, toolbar
+│   ├── home/               Dashboard widgets and charts
+│   ├── mission/            Watchlist, ground-track map, power panel and battery chart
+│   ├── satellites/         Catalog table and pager
+│   ├── satellite-detail/   Detail header and panels
+│   └── settings/           One component per settings tab
+├── stores/                 Pinia: settings (saved to localStorage), watchlist
+├── composables/            useSettings, useSatelliteCatalog, useWatchlist,
+│                           useLiveSatellite, useLiveFleet, useChartTheme
+├── services/               TLE loading/parsing, orbit stats, catalog rows,
+│                           TLE decoder, orbit sampling, sun/battery/power
+├── workers/                propagate.worker.js (SGP4 off the main thread)
+├── i18n/                   vue-i18n setup and one message file per language
+├── plugins/                Chart.js registration, shared TanStack Query client
+├── utils/                  Locale-aware formatting, globe coordinates, simulation clock
+├── views/                  Home, Globe, Satellites, SatelliteDetail, MissionControl, Settings
+├── router/index.js
+└── test/fixtures.js        Real TLEs used by the unit tests
+```
+
+## ✅ Quality
+
+- [x] **Unit tests** (Vitest + jsdom) on real element sets: TLE parsing and validation, checksums, element decoding, orbit classification, the catalog table, settings and watchlist handling
+- [x] **Translation parity test**: every language must have exactly the same keys as English
+- [x] **CI on every push**: lint, tests and production build on GitHub Actions
+- [x] **ESLint** across the project
+- [x] **Code-split**: globe.gl and three.js only load with the globe and detail pages
+- [x] **Clean teardown**: three.js geometries, the worker and the WebGL context are released on unmount
+- [x] **Private by design**: no account, no backend, no tracking
+
+## 🧰 Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Framework | Vue 3 (`<script setup>`), Vue Router, Vuetify 3 |
+| 3D | globe.gl, three.js (fat-line orbit paths), satellite.js (SGP4) |
+| State and data | Pinia, TanStack Query (`@tanstack/vue-query`) |
+| Charts | Chart.js with `vue-chartjs` |
+| i18n | vue-i18n (6 languages, RTL support) |
+| Tooling | Vite, Vitest, ESLint, Prettier, GitHub Actions |
+
+## 🚀 Getting started
 
 Requires Node.js 20+.
 
 ```bash
 npm install
-npm run dev        # http://localhost:4000
+npm run dev          # http://localhost:4000
 ```
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Vite dev server on port 4000 (also proxies providers without CORS) |
-| `npm run build` | Production build into `dist/` |
-| `npm run preview` | Serve the production build |
-| `npm test` | Unit tests (Vitest) |
-| `npm run test:watch` | Tests in watch mode |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier |
-
-CI runs lint, tests and the build on every push to `main` and on pull requests.
+```bash
+npm run build        # production build -> dist/
+npm run preview      # serve the production build
+npm run lint
+npm test
+```
 
 > SatNOGS and AMSAT don't send CORS headers, so they only work through the dev proxy. Production builds use CelesTrak and the CORS-enabled fallbacks.
 
-## Project structure
+## 📡 Data and licenses
 
-```
-src/
-├── components/
-│   ├── common/                # Shared pieces: PanelCard, OrbitBadge, FactList, ValueTiles, EmptyState
-│   ├── layout/                # AppHeader (title, search, data source, clock, theme)
-│   ├── globe/                 # EarthGlobe, catalog point layer, orbit lines, tooltip, picker, toolbar
-│   ├── home/                  # Dashboard widgets (stat cards, charts, constellations)
-│   ├── mission/               # Watchlist, mission view, ground track map, power panel and battery chart
-│   ├── satellites/            # Catalog table and pager
-│   ├── satellite-detail/      # Detail header and panels
-│   └── settings/              # SettingRow and one component per settings tab
-├── stores/                    # Pinia: settings (saved to localStorage), watchlist, shared pinia instance
-├── composables/               # useSettings, useSatelliteCatalog, useWatchlist, useLiveSatellite, useLiveFleet, useChartTheme
-├── services/                  # TLE loading/parsing, orbit stats, catalog rows, TLE field decoder, orbit sampling, sun/battery/power
-├── i18n/                      # vue-i18n setup and one message file per language
-├── plugins/                   # Chart.js registration, shared TanStack Query client
-├── workers/propagate.worker.js
-├── utils/                     # Locale-aware formatting, globe coordinates, simulation clock
-├── views/                     # Thin pages: Home, Globe, Satellites, SatelliteDetail, MissionControl, Settings
-├── router/index.js
-└── test/fixtures.js           # Real TLEs used by the unit tests
-```
+Orbital data comes from [CelesTrak](https://celestrak.org), [SatNOGS DB](https://db.satnogs.org) (CC BY-SA 4.0) and the community [TLE API](https://tle.ivanstanojevic.me). TLE accuracy degrades with age (roughly km per day for LEO), so the dashboard shows how fresh the catalog is. Every source is credited in the app under Settings → Data.
 
-## Data
+CosmicBit's source code is [MIT](LICENSE). Orbital data stays under its providers' terms, and libraries keep their own licenses: globe.gl, three.js, satellite.js, Vue, Vuetify and Chart.js are MIT; `h3-js` and the Material Design Icons font are Apache-2.0. Globe imagery is © Esri, Maxar, Earthstar Geographics and the GIS User Community; the mission map uses NASA Blue Marble ([source](public/textures/README.md)).
 
-Orbital data from [CelesTrak](https://celestrak.org), [SatNOGS DB](https://db.satnogs.org) and the community [TLE API](https://tle.ivanstanojevic.me). TLE accuracy degrades with age (roughly km per day for LEO), so the dashboard shows how fresh the catalog is.
+> Anyone hosting CosmicBit publicly should cover the Esri tile requests in a privacy policy, since they come from a third-party server.
 
-## License
+## 🙏 Credits
 
-[MIT](LICENSE) © 2026 Salah Abdullah.
+Built on [globe.gl](https://globe.gl), [three.js](https://threejs.org), [satellite.js](https://github.com/shashwatak/satellite-js), Vue, Vuetify, Pinia and TanStack Query. Orbital data courtesy of CelesTrak and the SatNOGS community.
 
-The license covers CosmicBit's source code. Orbital data is fetched at runtime from the providers above and stays under their own terms. Third-party libraries keep their own licenses: globe.gl, three.js, satellite.js, Vue, Vuetify and Chart.js are MIT; `h3-js` (used inside globe.gl) and the Material Design Icons font are Apache-2.0. Globe imagery is © Esri, Maxar, Earthstar Geographics and the GIS User Community, credited on the globe; the mission map uses NASA Blue Marble ([source](public/textures/README.md)). SatNOGS DB data is CC BY-SA 4.0; every data source is credited in the app under Settings → Data.
+## 📬 Contact
+
+<div align="center">
+
+**Salah Abdullah**
+
+[![GitHub](https://img.shields.io/badge/GitHub-salah--abdullah-181717?style=for-the-badge&logo=github)](https://github.com/salah-abdullah)
+
+Questions or feedback? Open an issue or reach out on GitHub.
+
+</div>
