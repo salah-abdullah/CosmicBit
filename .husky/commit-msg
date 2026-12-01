@@ -1,0 +1,6 @@
+# Conventional Commits: <type>(<scope>): <description>
+pattern='^(feat|fix|refactor|docs|chore|perf|style|test|ci|build|revert)(\([a-z0-9-]+\))?!?: .+'
+if ! head -1 "$1" | grep -Eq "$pattern"; then
+  echo "Commit message must follow Conventional Commits, e.g. 'feat(globe): add pass list'." >&2
+  exit 1
+fi
