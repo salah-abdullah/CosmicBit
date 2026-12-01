@@ -173,7 +173,7 @@ src/
 
 ## ✅ Quality
 
-- [x] **Unit tests** (Vitest + jsdom) on real element sets: TLE parsing and validation, checksums, element decoding, orbit classification, the catalog table, settings and watchlist handling
+- [x] **Unit tests** (Vitest + jsdom) on real element sets: TLE parsing and validation, checksums, element decoding, orbit classification, sun and eclipse geometry, the battery model, orbit paths, the catalog table, settings and watchlist handling
 - [x] **Translation parity test**: every language must have exactly the same keys as English
 - [x] **CI on every push**: lint, tests and production build on GitHub Actions
 - [x] **ESLint** across the project
@@ -194,7 +194,7 @@ Known limits, stated up front:
 Ideas for next:
 
 - Pass prediction for an observer's location (rise, peak and set times)
-- Coverage reporting in CI and end-to-end smoke tests
+- End-to-end smoke tests
 - An accessibility pass on the globe
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit and why.
