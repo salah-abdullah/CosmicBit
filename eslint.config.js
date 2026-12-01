@@ -32,6 +32,11 @@ export default [
     files: ['*.config.js'],
     languageOptions: { globals: globals.node }
   },
+  {
+    files: ['scripts/**'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-console': 'off' }
+  },
   // Must stay last: turns off rules that conflict with Prettier
   prettier
 ]

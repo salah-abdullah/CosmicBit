@@ -17,3 +17,10 @@ npm run build
 ```
 
 Git hooks (husky) run lint-staged on staged files and validate the commit message. They are installed by `npm install`.
+
+## Shortcuts
+
+```bash
+npm run branch -- feat/my-topic   # new branch from an up-to-date main
+npm run pr                        # push and open a pull request (uses gh if logged in, else the browser)
+```
