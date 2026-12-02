@@ -194,7 +194,7 @@ Known limits, stated up front:
 Ideas for next:
 
 - Pass prediction for an observer's location (rise, peak and set times)
-- End-to-end smoke tests
+- More end-to-end coverage (smoke tests already run with `npm run test:e2e`)
 - An accessibility pass on the globe
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit and why.
