@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run dev` — Vite dev server (port 4000, set in [vite.config.js](vite.config.js))
 - `npm run build` / `npm run preview` — production build / preview
 - `npm test` — Vitest unit tests (`src/**/*.test.js`, jsdom, config in [vitest.config.js](vitest.config.js)); `npx vitest run src/services/tle.test.js` runs one file. Fixtures with real TLEs are in [src/test/fixtures.js](src/test/fixtures.js)
+- `npm run test:e2e` — Playwright smoke tests in `e2e/` (starts the dev server on port 4000, mocks CelesTrak and Esri in [e2e/fixtures.js](e2e/fixtures.js), and fails on any console error). First run needs `npx playwright install chromium`
 - `npm run lint` — ESLint ([eslint.config.js](eslint.config.js)); `npm run format` — Prettier (most files are not yet Prettier-formatted, so don't run it as part of unrelated changes)
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, tests and build on pushes to `main` and on PRs.
