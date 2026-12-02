@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test'
-import { ALL, ISS, toTleText } from '../src/test/fixtures.js'
+import { ALL, ISS, toTleText } from '../src/test/fixtures'
 
 // 1x1 transparent PNG, served for map tiles so the globe never touches the network
 const BLANK_PNG = Buffer.from(
@@ -15,7 +15,7 @@ export { ISS }
  */
 export const test = base.extend({
   page: async ({ page }, use) => {
-    const problems = []
+    const problems: string[] = []
     page.on('pageerror', err => problems.push(`pageerror: ${err.message}`))
     page.on('console', msg => {
       if (msg.type() === 'error') problems.push(`console.error: ${msg.text()}`)

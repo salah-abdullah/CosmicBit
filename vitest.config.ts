@@ -11,11 +11,11 @@ export default defineConfig({
   test: {
     // jsdom provides localStorage, which useSettings reads at import time
     environment: 'jsdom',
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/services/**', 'src/stores/**'],
-      exclude: ['src/**/*.test.js'],
+      exclude: ['src/**/*.test.ts'],
       reporter: ['text-summary', 'text']
     }
   }

@@ -16,7 +16,7 @@ Types: feat, fix, refactor, docs, chore, perf, style. Examples from this repo: `
 
 - The main branch is `main`.
 - Before committing, run `npm run lint`, `npm test` and `npm run build` and confirm they succeed (CI runs the same three).
-- Don't commit `package-lock.json` or `vite.config.js` changes unless they are part of the task.
+- Don't commit `package-lock.json` or `vite.config.ts` changes unless they are part of the task.
 
 ## Pull requests
 

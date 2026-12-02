@@ -17,13 +17,13 @@ export default defineConfig({
       '/satnogs': {
         target: 'https://db.satnogs.org',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/satnogs/, '')
+        rewrite: path => path.replace(/^\/satnogs/, '')
       },
       // AMSAT sends no CORS headers, so browsers can only reach it through the proxy
       '/amsat': {
         target: 'https://www.amsat.org',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/amsat/, '')
+        rewrite: path => path.replace(/^\/amsat/, '')
       }
     }
   }

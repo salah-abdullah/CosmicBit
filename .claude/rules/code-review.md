@@ -23,8 +23,8 @@
 
 - globe.gl instances, three.js geometries/materials/textures, workers or timers not cleaned up when a component unmounts
 - Missing `Number.isFinite` guards on satellite.js output
-- km vs metres mistakes, or converting to scene coordinates anywhere but `src/utils/globeCoords.js`
-- TLE fetching/parsing done outside `src/services/tle.js` and `useSatelliteCatalog()` (views should load the catalog through the composable, not fetch on their own)
+- km vs metres mistakes, or converting to scene coordinates anywhere but `src/utils/globeCoords.ts`
+- TLE fetching/parsing done outside `src/services/tle.ts` and `useSatelliteCatalog()` (views should load the catalog through the composable, not fetch on their own)
 
 ### Performance
 
@@ -33,9 +33,9 @@
 
 ## Severity
 
-| Level    | Meaning                                 | Action                  |
-| -------- | --------------------------------------- | ----------------------- |
-| CRITICAL | Security vulnerability or data loss     | Block: must fix         |
-| HIGH     | Bug or significant quality issue        | Warn: should fix        |
-| MEDIUM   | Maintainability concern                 | Consider fixing         |
-| LOW      | Style or minor suggestion               | Optional                |
+| Level    | Meaning                             | Action           |
+| -------- | ----------------------------------- | ---------------- |
+| CRITICAL | Security vulnerability or data loss | Block: must fix  |
+| HIGH     | Bug or significant quality issue    | Warn: should fix |
+| MEDIUM   | Maintainability concern             | Consider fixing  |
+| LOW      | Style or minor suggestion           | Optional         |

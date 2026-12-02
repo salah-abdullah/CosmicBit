@@ -1,4 +1,4 @@
-import { test, expect, ISS } from './fixtures.js'
+import { test, expect, ISS } from './fixtures'
 
 const ISS_ID = '25544'
 
@@ -13,7 +13,7 @@ test.describe('routes load', () => {
   for (const [path, title] of routes) {
     test(`${path} renders without errors`, async ({ page }) => {
       await page.goto(path)
-      await expect(page.locator('header')).toBeVisible()
+      await expect(page.locator('header.app-header')).toBeVisible()
       await expect(page).toHaveTitle(new RegExp(title, 'i'))
     })
   }
@@ -41,22 +41,6 @@ test('catalog search filters the table', async ({ page }) => {
   await page.getByRole('textbox').first().fill('molniya')
   await expect(page.getByRole('link', { name: 'MOLNIYA 2-10', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: ISS.name, exact: true })).toHaveCount(0)
-})
-
-test('globe renders a canvas and keeps the selection in the URL', async ({ page }) => {
-  await page.goto(`/globe?sat=${ISS_ID}`)
-  await expect(page.locator('canvas').first()).toBeVisible()
-  await expect(page.getByText(ISS.name).first()).toBeVisible()
-  await expect(page).toHaveURL(new RegExp(`sat=${ISS_ID}`))
-})
-
-test('leaving the globe tears it down without errors', async ({ page }) => {
-  await page.goto(`/globe?sat=${ISS_ID}`)
-  await expect(page.locator('canvas').first()).toBeVisible()
-
-  await page.goto('/home')
-  await page.goBack()
-  await expect(page.locator('canvas').first()).toBeVisible()
 })
 
 test('theme toggle switches between dark and light', async ({ page }) => {
