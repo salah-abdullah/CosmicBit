@@ -22,25 +22,29 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import * as satelliteJs from 'satellite.js'
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
 import { classifyOrbit, orbitElements, tleDetails } from '@/services/stats'
 import { sampleAt } from '@/composables/useLiveSatellite'
 import { useSettings } from '@/composables/useSettings'
 import { DASH, formatAge, formatCount, formatDistanceKm, formatFixed, formatSpeed } from '@/utils/format'
 
-const props = defineProps({
-  satellite: { type: Object, required: true }, // { id, name, tleLine1, tleLine2 }
-  // Cursor position and the size of the area it is in, in pixels
-  x: { type: Number, required: true },
-  y: { type: Number, required: true },
-  width: { type: Number, required: true },
-  height: { type: Number, required: true },
-  isSelected: { type: Boolean, default: false }
-})
+// x, y: cursor position; width, height: size of the area it is in, in pixels
+const props = withDefaults(
+  defineProps<{
+    satellite: Satellite
+    x: number
+    y: number
+    width: number
+    height: number
+    isSelected?: boolean
+  }>(),
+  { isSelected: false }
+)
 
 const CURSOR_GAP_PX = 16
 const TOOLTIP_WIDTH_PX = 260
@@ -52,7 +56,7 @@ const { settings } = useSettings()
 
 // Recompute the live values every second while the tooltip is open
 const now = ref(Date.now())
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   timer = setInterval(() => {
     now.value = Date.now()

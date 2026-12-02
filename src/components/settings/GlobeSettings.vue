@@ -33,7 +33,7 @@
   </SettingRow>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
@@ -47,7 +47,7 @@ const TOGGLES = [
   { key: 'showGrid', messageKey: 'grid' },
   { key: 'showStars', messageKey: 'stars' },
   { key: 'showSun', messageKey: 'sun' }
-]
+] as const
 
 const { t } = useI18n()
 const { settings } = useSettings()

@@ -4,19 +4,17 @@
   </PanelCard>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import ValueTiles from '@/components/common/ValueTiles.vue'
 import { useLiveSatellite } from '@/composables/useLiveSatellite'
 import { useSettings } from '@/composables/useSettings'
 import { DASH, formatDistanceKm, formatLatitude, formatLongitude, formatSpeed } from '@/utils/format'
 
-const props = defineProps({
-  // { id, name, tleLine1, tleLine2 }
-  satellite: { type: Object, required: true }
-})
+const props = defineProps<{ satellite: Satellite }>()
 
 const { t } = useI18n()
 const { settings } = useSettings()

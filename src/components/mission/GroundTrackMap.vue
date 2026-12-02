@@ -89,23 +89,27 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { TrackSample } from '@/types'
 import { subsolarPoint, terminatorLatitude } from '@/services/sun'
 import { crossesAntimeridian, crossingLat } from '@/services/groundTrack'
 
-const props = defineProps({
-  // [lat, lon, t] samples in degrees from useLiveSatellite(): t < 0 is the previous orbit,
-  // 0 … 1 the current one and t > 1 the next one
-  track: { type: Array, default: () => [] },
-  position: { type: Object, default: null },
-  label: { type: String, default: 'satellite' },
-  // Other watched satellites: [{ id, label, lat, lon }]; clicking one emits 'select'
-  fleet: { type: Array, default: () => [] }
-})
+// `track`: [lat, lon, t] samples in degrees from useLiveSatellite(): t < 0 is the previous orbit,
+// 0 … 1 the current one and t > 1 the next one.
+// `fleet`: other watched satellites; clicking one emits 'select'
+const props = withDefaults(
+  defineProps<{
+    track?: TrackSample[]
+    position?: { lat: number; lon: number } | null
+    label?: string
+    fleet?: { id: string; label: string; lat: number; lon: number }[]
+  }>(),
+  { track: () => [], position: null, label: 'satellite', fleet: () => [] }
+)
 
-const emit = defineEmits(['select'])
+const emit = defineEmits<{ select: [id: string] }>()
 
 const { t } = useI18n()
 
@@ -136,7 +140,7 @@ const PASSES = [
   { key: 'current', labelKey: 'passes.current', color: '#ffd600', opacity: 1 },
   { key: 'next', labelKey: 'passes.next', color: '#69f0ae', opacity: 0.8 }
 ]
-function project(lat, lon) {
+function project(lat: number, lon: number) {
   const clamped = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat))
   return {
     x: ((lon + 180) / 360) * MAP_WIDTH,
@@ -144,17 +148,17 @@ function project(lat, lon) {
   }
 }
 
-function point({ x, y }, command) {
+function point({ x, y }: { x: number; y: number }, command: string) {
   return `${command}${x.toFixed(1)} ${y.toFixed(1)}`
 }
 
-function isOnEdge(sample) {
+function isOnEdge(sample: TrackSample) {
   return Math.abs(sample[1]) === MAP_EDGE_LON
 }
 
 // SVG path between two samples; a pair that wraps around the antimeridian becomes
 // two strokes that each run to the map edge.
-function piecePath(a, b) {
+function piecePath(a: TrackSample, b: TrackSample) {
   if (!crossesAntimeridian(a, b)) {
     return `${point(project(a[0], a[1]), 'M')} ${point(project(b[0], b[1]), 'L')}`
   }
@@ -169,20 +173,20 @@ function piecePath(a, b) {
 }
 
 // Which orbit a track time belongs to.
-function passAt(t) {
-  if (t < 0) return PASSES[0]
-  if (t > 1) return PASSES[2]
-  return PASSES[1]
+function passAt(t: number) {
+  if (t < 0) return PASSES[0]!
+  if (t > 1) return PASSES[2]!
+  return PASSES[1]!
 }
 
 // Track samples are [lat, lon, t] (see the track prop). Previous and next orbit pieces are
 // dashed by leaving out every other run of DASH_PIECES. A jump from one map edge straight to
 // the other is where one orbit hands over to the next, so nothing is drawn there.
 const pieces = computed(() => {
-  const result = []
+  const result: { d: string; opacity: number; pass: (typeof PASSES)[number] }[] = []
   for (let i = 1; i < props.track.length; i++) {
-    const a = props.track[i - 1]
-    const b = props.track[i]
+    const a = props.track[i - 1]!
+    const b = props.track[i]!
     if (isOnEdge(a) && isOnEdge(b)) continue
     const pass = passAt((a[2] + b[2]) / 2)
     const isGap = pass.key !== 'current' && Math.floor(i / DASH_PIECES) % 2 === 1
@@ -194,7 +198,7 @@ const sidePieces = computed(() => pieces.value.filter(piece => piece.pass.key !=
 const currentPieces = computed(() => pieces.value.filter(piece => piece.pass.key === 'current'))
 
 const nowMs = ref(Date.now())
-let nightTimer = null
+let nightTimer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
   nightTimer = setInterval(() => {
@@ -210,13 +214,13 @@ const sunDot = computed(() => project(subsolar.value.lat, subsolar.value.lon))
 const nightPath = computed(() => {
   const sun = subsolar.value
   const darkPoleLat = sun.lat >= 0 ? -MAX_LAT : MAX_LAT
-  const edge = []
+  const edge: { x: number; y: number }[] = []
   for (let lon = NIGHT_LON_FROM; lon <= NIGHT_LON_TO; lon += NIGHT_LON_STEP) {
     edge.push(project(terminatorLatitude(lon, sun), lon))
   }
   const poleY = project(darkPoleLat, 0).y
-  const first = edge[0]
-  const last = edge.at(-1)
+  const first = edge[0]!
+  const last = edge.at(-1)!
   return [
     ...edge.map((p, index) => point(p, index === 0 ? 'M' : 'L')),
     point({ x: last.x, y: poleY }, 'L'),

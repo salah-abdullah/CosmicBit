@@ -35,7 +35,7 @@ const fragmentShader = `
   }
 `
 
-export function createNightShade(globeRadius) {
+export function createNightShade(globeRadius: number) {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       sunDirection: { value: new THREE.Vector3(1, 0, 0) },
@@ -54,8 +54,8 @@ export function createNightShade(globeRadius) {
   return {
     mesh,
     // Unit vector towards the Sun, in scene axes
-    setSunDirection({ x, y, z }) {
-      material.uniforms.sunDirection.value.set(x, y, z)
+    setSunDirection({ x, y, z }: { x: number; y: number; z: number }) {
+      material.uniforms.sunDirection!.value.set(x, y, z)
     }
   }
 }

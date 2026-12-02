@@ -12,11 +12,9 @@
     <div ref="labelEl" class="satellite-label" hidden>{{ selectedSatellite?.name }}</div>
 
     <ul v-if="showLegend" class="orbit-legend" :aria-label="t('passes.legend')">
-      <li v-if="!isRing">
-        <span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}
-      </li>
+      <li><span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}</li>
       <li><span class="legend-line" :style="{ '--c': currentOrbitCss }" /> {{ t('passes.current') }}</li>
-      <li v-if="!isRing"><span class="legend-line dashed" style="--c: #69f0ae" /> {{ t('passes.next') }}</li>
+      <li><span class="legend-line dashed" style="--c: #69f0ae" /> {{ t('passes.next') }}</li>
       <li v-if="settings.showSunlight">
         <span class="legend-line" :style="{ '--c': SHADOW_CSS }" /> {{ t('passes.shadow') }}
       </li>
@@ -27,36 +25,71 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import Globe from 'globe.gl'
+import Globe, { type GlobeInstance } from 'globe.gl'
 import * as THREE from 'three'
 import * as satellite from 'satellite.js'
 import { useI18n } from 'vue-i18n'
+import type { SatRec, Satellite, Vec3 } from '@/types'
 import { useSettings } from '@/composables/useSettings'
 import { orbitPeriodMinutes } from '@/services/stats'
 import { sunDirectionECI } from '@/services/sun'
-import { ORBIT_PASSES, currentOrbitSpan, sampleOrbitPasses, splitBySunlight } from '@/services/orbitPaths'
+import {
+  ORBIT_PASSES,
+  currentOrbitSpan,
+  sampleOrbitPasses,
+  splitBySunlight,
+  type OrbitSpan,
+  type SampledPass
+} from '@/services/orbitPaths'
 import { EARTH_RADIUS_KM, ecfDirectionToScene, ecfKmToScene, isBehindEarth } from '@/utils/globeCoords'
 import { createSimClock } from '@/utils/simClock'
 import { formatCount } from '@/utils/format'
 import { createCatalogLayer } from '@/components/globe/catalogLayer'
-import { createOrbitLayer } from '@/components/globe/orbitLayer'
+import { createOrbitLayer, type OrbitLine } from '@/components/globe/orbitLayer'
 import { dotTexture, glowTexture } from '@/components/globe/globeTextures'
 import { createStarfield } from '@/components/globe/starfield'
 import { createNightShade } from '@/components/globe/nightShade'
 
-const props = defineProps({
-  selectedSatellite: { type: Object, default: null },
-  // Optional live layer of many satellites: [{ id, name, tleLine1, tleLine2, color }]
-  catalog: { type: Array, default: () => [] },
-  // Ids of catalog satellites to draw; null draws all of them
-  visibleIds: { type: Set, default: null }
-})
+// `catalog`: optional live layer of many satellites; `visibleIds`: ids of catalog satellites to
+// draw, null draws all of them
+const props = withDefaults(
+  defineProps<{
+    selectedSatellite?: Satellite | null
+    catalog?: (Satellite & { color: string })[]
+    visibleIds?: Set<string> | null
+  }>(),
+  { selectedSatellite: null, catalog: () => [], visibleIds: null }
+)
 
 // 'select' fires with a NORAD id when a catalog point is clicked.
 // 'hover' fires with { id, x, y, width, height } (canvas pixels) over a satellite, or null.
-const emit = defineEmits(['select', 'hover'])
+const emit = defineEmits<{
+  select: [id: string]
+  hover: [info: { id: string; x: number; y: number; width: number; height: number } | null]
+}>()
+
+interface PointerPosition {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+interface SelectedOrbit {
+  id: string
+  satrec: SatRec
+  periodMs: number | null
+  passes: Record<'past' | 'current' | 'next', SampledPass> | null
+  passSpan: OrbitSpan | null
+}
+
+interface SunObjects {
+  ambient: THREE.AmbientLight
+  sprite: THREE.Sprite
+  nightShade: ReturnType<typeof createNightShade>
+}
 
 const MS_PER_MINUTE = 60000
 // The whole Earth in view, from ~20,000 km above 20° N
@@ -76,30 +109,30 @@ const SUN_SIZE = 1500
 // three.js light units, where π is full strength: the map shows its true colours
 const AMBIENT_LIGHT = Math.PI
 
-const PASS_COLORS = { past: '#b0bec5', next: '#69f0ae' }
+const PASS_COLORS: Record<string, string> = { past: '#b0bec5', next: '#69f0ae' }
 // Orbit parts in Earth's shadow, where the satellite runs on battery power
 const SHADOW_CSS = '#7986cb'
-const ORBIT_COLORS = {
+const ORBIT_COLORS: Record<string, string> = {
   Yellow: '#ffff00',
   Cyan: '#00ffff',
   Green: '#00ff00',
   Magenta: '#ff00ff',
   White: '#ffffff'
 }
-const QUALITY_SCALES = { Low: 0.5, Medium: 0.75, High: 1 }
+const QUALITY_SCALES: Record<string, number> = { Low: 0.5, Medium: 0.75, High: 1 }
 
 // Esri public tile services: no API key required (attribution is mandatory)
 const ESRI_TILES = 'https://services.arcgisonline.com/ArcGIS/rest/services'
 const ESRI_CREDIT = 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
-const BASE_MAPS = {
+const BASE_MAPS: Record<string, { path: string; maxLevel: number }> = {
   Satellite: { path: 'World_Imagery', maxLevel: 19 },
   Street: { path: 'World_Street_Map', maxLevel: 19 },
   Dark: { path: 'Canvas/World_Dark_Gray_Base', maxLevel: 16 },
   Light: { path: 'Canvas/World_Light_Gray_Base', maxLevel: 16 }
 }
 
-const container = ref(null)
-const labelEl = ref(null)
+const container = ref<HTMLElement | null>(null)
+const labelEl = ref<HTMLElement | null>(null)
 const fps = ref(0)
 
 const { t } = useI18n()
@@ -107,24 +140,24 @@ const { settings } = useSettings()
 const clock = createSimClock(settings.timeSpeed)
 
 // globe.gl and three.js objects stay outside Vue's reactivity
-let globe = null
+let globe: GlobeInstance | null = null
 let globeRadius = 100
-let catalogLayer = null
-let orbitLayer = null
-let marker = null // the selected satellite: a single point
-let sun = null // { ambient, sprite, nightShade }
-let stars = null
-let resizeObserver = null
-let frameId = null
+let catalogLayer: ReturnType<typeof createCatalogLayer> | null = null
+let orbitLayer: ReturnType<typeof createOrbitLayer> | null = null
+let marker: THREE.Points | null = null // the selected satellite: a single point
+let sun: SunObjects | null = null
+let stars: THREE.Object3D | null = null
+let resizeObserver: ResizeObserver | null = null
+let frameId = 0
 // The selected satellite and its cached orbit samples
-let selected = null // { id, satrec, periodMs, passes, passSpan, ring, ringEpochMs, ringDrawnAtMs }
+let selected: SelectedOrbit | null = null
 let isOrbitStale = true
 const markerPosition = new THREE.Vector3()
 let hasMarker = false
-let sunUpdatedAtMs = null
-let pointerDown = null
-let hoverFrame = null
-let hoveredId = null
+let sunUpdatedAtMs: number | null = null
+let pointerDown: { x: number; y: number } | null = null
+let hoverFrame: number | null = null
+let hoveredId: string | null = null
 let fpsFrames = 0
 let fpsSince = 0
 const projected = new THREE.Vector3()
@@ -133,16 +166,18 @@ const showLegend = computed(() => Boolean(props.selectedSatellite) && settings.s
 const currentOrbitCss = computed(() => orbitColorCss())
 
 function orbitColorCss() {
-  return ORBIT_COLORS[settings.orbitColor] ?? ORBIT_COLORS.Yellow
+  return ORBIT_COLORS[settings.orbitColor] ?? ORBIT_COLORS.Yellow!
 }
 
 // --- Globe look -------------------------------------------------------------
 
 function applyBaseMap() {
   if (!globe) return
-  const { path, maxLevel } = BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Satellite
+  const { path, maxLevel } = BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Satellite!
   globe
-    .globeTileEngineUrl((x, y, level) => `${ESRI_TILES}/${path}/MapServer/tile/${level}/${y}/${x}`)
+    .globeTileEngineUrl(
+      (x: number, y: number, level: number) => `${ESRI_TILES}/${path}/MapServer/tile/${level}/${y}/${x}`
+    )
     .globeTileEngineMaxLevel(maxLevel)
 }
 
@@ -165,7 +200,7 @@ function applyQuality() {
   globe?.renderer().setPixelRatio(Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio) * scale)
 }
 
-function updateSun(nowMs) {
+function updateSun(nowMs: number) {
   if (!sun || (sunUpdatedAtMs !== null && Math.abs(nowMs - sunUpdatedAtMs) < SUN_REFRESH_MS)) return
   sunUpdatedAtMs = nowMs
   const date = new Date(nowMs)
@@ -174,7 +209,8 @@ function updateSun(nowMs) {
   sun.sprite.position.set(direction.x, direction.y, direction.z).multiplyScalar(SUN_DISTANCE)
 }
 
-function createSceneExtras(scene) {
+function createSceneExtras(scene: THREE.Scene) {
+  if (!globe) return
   const ambient = new THREE.AmbientLight(0xffffff)
   globe.lights([ambient])
   const nightShade = createNightShade(globeRadius)
@@ -188,7 +224,7 @@ function createSceneExtras(scene) {
   sprite.scale.setScalar(SUN_SIZE)
   sun = { ambient, sprite, nightShade }
 
-  marker = new THREE.Points(
+  const newMarker = new THREE.Points(
     new THREE.BufferGeometry(),
     new THREE.PointsMaterial({
       size: settings.pointSize,
@@ -197,20 +233,25 @@ function createSceneExtras(scene) {
       alphaTest: 0.5
     })
   )
-  marker.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3))
-  marker.frustumCulled = false
-  marker.visible = false
+  newMarker.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3))
+  newMarker.frustumCulled = false
+  newMarker.visible = false
+  marker = newMarker
   stars = createStarfield()
-  scene.add(sprite, marker, stars, nightShade.mesh)
+  scene.add(sprite, newMarker, stars, nightShade.mesh)
 }
 
 function disposeSceneExtras() {
-  for (const object of [marker, sun?.sprite, sun?.nightShade.mesh, stars]) {
+  const objects = [marker, sun?.sprite, sun?.nightShade.mesh, stars] as (
+    THREE.Mesh | THREE.Points | THREE.Sprite | null | undefined
+  )[]
+  for (const object of objects) {
     if (!object) continue
     object.removeFromParent()
     object.geometry.dispose()
-    object.material.map?.dispose()
-    object.material.dispose()
+    const material = object.material as THREE.Material & { map?: THREE.Texture | null }
+    material.map?.dispose()
+    material.dispose()
   }
   marker = null
   sun = null
@@ -219,7 +260,7 @@ function disposeSceneExtras() {
 
 // --- Selected satellite and its orbit ---------------------------------------
 
-function selectSatellite(sat) {
+function selectSatellite(sat: Satellite | null | undefined) {
   selected = null
   hasMarker = false
   isOrbitStale = true
@@ -233,45 +274,46 @@ function selectSatellite(sat) {
     satrec,
     periodMs: periodMin ? periodMin * MS_PER_MINUTE : null,
     passes: null,
-    passSpan: null,
-    ring: null,
-    ringEpochMs: null,
-    ringDrawnAtMs: null
+    passSpan: null
   }
 }
 
 // Resamples the passes whenever the clock leaves the current orbit (node to node)
-function updatePasses(nowMs) {
-  const span = selected.passSpan
-  if (selected.passes && nowMs >= span.startMs && nowMs < span.endMs) return false
-  selected.passSpan = currentOrbitSpan(selected.satrec, nowMs)
-  selected.passes = sampleOrbitPasses(selected.satrec, selected.passSpan)
+function updatePasses(current: SelectedOrbit, nowMs: number) {
+  const span = current.passSpan
+  if (current.passes && span && nowMs >= span.startMs && nowMs < span.endMs) return false
+  const nextSpan = currentOrbitSpan(current.satrec, nowMs)
+  current.passSpan = nextSpan
+  current.passes = nextSpan ? sampleOrbitPasses(current.satrec, nextSpan) : null
   return true
 }
 
 // Past and next orbits are thinner and dashed so the current one stands out.
 // Pieces in Earth's shadow keep the pass style but switch to the shadow colour.
-function toLines(line, pass) {
+function toLines(line: SampledPass, pass: string): OrbitLine[] {
   const isCurrent = pass === 'current'
   const passColor = isCurrent ? orbitColorCss() : PASS_COLORS[pass]
   return splitBySunlight(line, settings.showSunlight).map(piece => ({
-    points: piece.points.map(point => ecfKmToScene(point, globeRadius)),
-    color: piece.isSunlit ? passColor : SHADOW_CSS,
+    points: piece.points.map(point => ecfKmToScene(point, globeRadius)).filter((p): p is Vec3 => p !== null),
+    color: (piece.isSunlit ? passColor : SHADOW_CSS) as string,
     width: isCurrent ? settings.orbitWidth : Math.max(1, settings.orbitWidth - 1),
     isDashed: !isCurrent
   }))
 }
 
-function updateOrbits(nowMs) {
-  if (!selected?.periodMs || !orbitLayer) return
-  const hasMoved = updatePasses(nowMs)
-  if (!hasMoved && !isOrbitStale) return
+function updateOrbits(nowMs: number) {
+  const current = selected
+  if (!current?.periodMs || !orbitLayer) return
+  const hasMoved = updatePasses(current, nowMs)
+  const passes = current.passes
+  if (!passes || (!hasMoved && !isOrbitStale)) return
   isOrbitStale = false
-  orbitLayer.setLines(ORBIT_PASSES.flatMap(({ key }) => toLines(selected.passes[key], key)))
+  orbitLayer.setLines(ORBIT_PASSES.flatMap(({ key }) => toLines(passes[key as keyof typeof passes], key)))
 }
 
 // Screen position (container pixels) of a scene point, or null when the Earth hides it
-function toScreen(point) {
+function toScreen(point: THREE.Vector3) {
+  if (!globe || !container.value) return null
   const camera = globe.camera()
   if (isBehindEarth(camera.position, point, globeRadius)) return null
   projected.copy(point).project(camera)
@@ -281,15 +323,18 @@ function toScreen(point) {
 }
 
 function updateLabel() {
+  const label = labelEl.value
+  if (!label) return
   const screen = hasMarker && settings.showLabel ? toScreen(markerPosition) : null
-  labelEl.value.hidden = !screen
+  label.hidden = !screen
   if (screen) {
     const offset = settings.pointSize / 2 + LABEL_OFFSET_PX
-    labelEl.value.style.transform = `translate(${screen.x}px, ${screen.y - offset}px) translate(-50%, -100%)`
+    label.style.transform = `translate(${screen.x}px, ${screen.y - offset}px) translate(-50%, -100%)`
   }
 }
 
-function updateMarker(nowMs) {
+function updateMarker(nowMs: number) {
+  if (!marker) return
   hasMarker = false
   if (selected) {
     const date = new Date(nowMs)
@@ -302,14 +347,14 @@ function updateMarker(nowMs) {
   }
   marker.visible = hasMarker
   if (hasMarker) {
-    const attribute = marker.geometry.attributes.position
-    markerPosition.toArray(attribute.array)
+    const attribute = marker.geometry.attributes.position as THREE.BufferAttribute
+    markerPosition.toArray(attribute.array as Float32Array)
     attribute.needsUpdate = true
   }
   updateLabel()
 }
 
-function countFrame(frameMs) {
+function countFrame(frameMs: number) {
   fpsFrames += 1
   if (frameMs - fpsSince < FPS_WINDOW_MS) return
   fps.value = Math.round((fpsFrames * FPS_WINDOW_MS) / (frameMs - fpsSince))
@@ -317,7 +362,7 @@ function countFrame(frameMs) {
   fpsSince = frameMs
 }
 
-function tick(frameMs) {
+function tick(frameMs: number) {
   frameId = requestAnimationFrame(tick)
   const nowMs = clock.nowMs()
   updateMarker(nowMs)
@@ -343,22 +388,22 @@ defineExpose({ resetView, focusSatellite })
 
 // --- Pointer: hover and click -----------------------------------------------
 
-function pointerPosition(event) {
-  const rect = container.value.getBoundingClientRect()
+function pointerPosition(event: MouseEvent): PointerPosition {
+  const rect = container.value!.getBoundingClientRect()
   return { x: event.clientX - rect.left, y: event.clientY - rect.top, width: rect.width, height: rect.height }
 }
 
 // Catalog points first, then the selected satellite
-function satelliteAt({ x, y, width, height }) {
+function satelliteAt({ x, y, width, height }: PointerPosition) {
   const catalogId = catalogLayer?.pick(x, y, width, height)
   if (catalogId) return catalogId
   const screen = hasMarker ? toScreen(markerPosition) : null
   const radius = settings.pointSize / 2 + MARKER_PICK_PADDING_PX
-  return screen && Math.hypot(screen.x - x, screen.y - y) <= radius ? selected.id : null
+  return screen && Math.hypot(screen.x - x, screen.y - y) <= radius ? (selected?.id ?? null) : null
 }
 
-function hoverAt(position) {
-  if (!globe) return
+function hoverAt(position: PointerPosition) {
+  if (!globe || !container.value) return
   const id = satelliteAt(position)
   catalogLayer?.setHovered(id)
   container.value.style.cursor = id ? 'pointer' : ''
@@ -368,7 +413,7 @@ function hoverAt(position) {
 }
 
 // Pick at most once per animation frame
-function onPointerMove(event) {
+function onPointerMove(event: PointerEvent) {
   const position = pointerPosition(event)
   if (hoverFrame) cancelAnimationFrame(hoverFrame)
   hoverFrame = requestAnimationFrame(() => {
@@ -385,12 +430,12 @@ function clearHover() {
   hoveredId = null
 }
 
-function onPointerDown(event) {
+function onPointerDown(event: PointerEvent) {
   pointerDown = { x: event.clientX, y: event.clientY }
 }
 
 // Clicking a catalog point selects it; dragging the globe does not
-function onClick(event) {
+function onClick(event: MouseEvent) {
   if (
     !pointerDown ||
     Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) > CLICK_TOLERANCE_PX
@@ -431,14 +476,17 @@ function syncCatalogVisibility() {
 // --- Lifecycle --------------------------------------------------------------
 
 function resize() {
+  if (!container.value) return
   const { clientWidth: width, clientHeight: height } = container.value
   if (!globe || !width || !height) return
   globe.width(width).height(height)
-  orbitLayer.setResolution(width, height)
+  orbitLayer?.setResolution(width, height)
 }
 
 onMounted(() => {
-  globe = new Globe(container.value, { animateIn: false })
+  const element = container.value
+  if (!element) return
+  globe = new Globe(element, { animateIn: false })
     .backgroundColor('#000000')
     // The app does its own picking; globe.gl's per-frame hover raycasting is not needed
     .enablePointerInteraction(false)
@@ -453,7 +501,7 @@ onMounted(() => {
   applyQuality()
 
   resizeObserver = new ResizeObserver(resize)
-  resizeObserver.observe(container.value)
+  resizeObserver.observe(element)
   resize()
   // Frame the whole Earth once; the camera is not moved when the satellite changes
   resetView(0)
@@ -482,7 +530,7 @@ watch(
 watch(
   () => settings.pointSize,
   size => {
-    if (marker) marker.material.size = size
+    if (marker) (marker.material as THREE.PointsMaterial).size = size
   }
 )
 // These change the orbit lines, which are redrawn on the next frame

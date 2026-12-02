@@ -12,11 +12,10 @@
   </dl>
 </template>
 
-<script setup>
-defineProps({
-  // [{ label, value, hint? }]
-  items: { type: Array, required: true }
-})
+<script setup lang="ts">
+defineProps<{
+  items: { label: string; value: string | number; hint?: string }[]
+}>()
 </script>
 
 <style scoped>

@@ -6,7 +6,7 @@
   </span>
 </template>
 
-<script setup>
+<script setup lang="ts">
 defineProps({
   size: { type: Number, default: 28 },
   // Show the "CosmicBit" wordmark next to the mark

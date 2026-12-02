@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Satellite } from '@/types'
 import { isBehindEarth, packScenePositions } from '@/utils/globeCoords'
 import { dotTexture } from '@/components/globe/globeTextures'
 
@@ -11,7 +12,7 @@ const POINT_SIZE = 4
 const HOVER_POINT_SIZE = 9
 const PICK_RADIUS_PX = 8
 
-function createPoints(size, texture, extra = {}) {
+function createPoints(size: number, texture: THREE.Texture, extra: THREE.PointsMaterialParameters = {}) {
   const geometry = new THREE.BufferGeometry()
   const material = new THREE.PointsMaterial({
     size,
@@ -26,7 +27,14 @@ function createPoints(size, texture, extra = {}) {
   return points
 }
 
-export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
+interface CatalogLayerOptions {
+  scene: THREE.Scene
+  camera: THREE.Camera
+  globeRadius: number
+  getTimeMs: () => number
+}
+
+export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }: CatalogLayerOptions) {
   const texture = dotTexture('#ffffff', 'rgba(0, 0, 0, 0.6)')
   const points = createPoints(POINT_SIZE, texture, { vertexColors: true })
   const hoverPoint = createPoints(HOVER_POINT_SIZE, texture)
@@ -34,25 +42,26 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
   hoverPoint.visible = false
   scene.add(points, hoverPoint)
 
-  const worker = new Worker(new URL('../../workers/propagate.worker.js', import.meta.url), { type: 'module' })
-  let satellites = [] // [{ id, color: THREE.Color }]
-  let latestPositions = null // ECF metres from the worker
-  let drawn = [] // index into `satellites` for each drawn point
+  const worker = new Worker(new URL('../../workers/propagate.worker.ts', import.meta.url), { type: 'module' })
+  let satellites: { id: string; color: THREE.Color }[] = []
+  let latestPositions: Float64Array | null = null // ECF metres from the worker
+  let drawn: number[] = [] // index into `satellites` for each drawn point
   let positionBuffer = new Float32Array(0)
   let colorBuffer = new Float32Array(0)
-  let isVisible = () => true
-  let hoveredId = null
+  let isVisible: (id: string) => boolean = () => true
+  let hoveredId: string | null = null
   let requestId = 0
   let isWaiting = false
 
   function updateHoverPoint() {
-    const index = hoveredId ? drawn.findIndex(satIndex => satellites[satIndex].id === hoveredId) : -1
+    const index = hoveredId ? drawn.findIndex(satIndex => satellites[satIndex]!.id === hoveredId) : -1
     hoverPoint.visible = index >= 0
     if (index < 0) return
-    const attribute = hoverPoint.geometry.attributes.position
+    const attribute = hoverPoint.geometry.attributes.position as THREE.BufferAttribute
     attribute.array.set(positionBuffer.subarray(index * 3, index * 3 + 3))
     attribute.needsUpdate = true
-    hoverPoint.material.color.copy(satellites[drawn[index]].color)
+    const material = hoverPoint.material as THREE.PointsMaterial
+    material.color.copy(satellites[drawn[index]!]!.color)
   }
 
   // Packs the satellites that have a position and pass the filter into the point buffers
@@ -60,18 +69,18 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
     if (!latestPositions) return
     drawn = packScenePositions(
       latestPositions,
-      index => isVisible(satellites[index].id),
+      index => isVisible(satellites[index]!.id),
       globeRadius,
       positionBuffer
     )
-    drawn.forEach((satIndex, pointIndex) => satellites[satIndex].color.toArray(colorBuffer, pointIndex * 3))
-    points.geometry.attributes.position.needsUpdate = true
-    points.geometry.attributes.color.needsUpdate = true
+    drawn.forEach((satIndex, pointIndex) => satellites[satIndex]!.color.toArray(colorBuffer, pointIndex * 3))
+    points.geometry.attributes.position!.needsUpdate = true
+    points.geometry.attributes.color!.needsUpdate = true
     points.geometry.setDrawRange(0, drawn.length)
     updateHoverPoint()
   }
 
-  worker.onmessage = ({ data }) => {
+  worker.onmessage = ({ data }: MessageEvent) => {
     if (data.type !== 'positions' || data.requestId !== requestId) return
     isWaiting = false
     latestPositions = data.positions
@@ -92,7 +101,7 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
 
   return {
     // [{ id, name, tleLine1, tleLine2, color (CSS string) }]
-    setSatellites(list) {
+    setSatellites(list: (Satellite & { color: string })[]) {
       satellites = list.map(({ id, color }) => ({ id, color: new THREE.Color(color) }))
       positionBuffer = new Float32Array(satellites.length * 3)
       colorBuffer = new Float32Array(satellites.length * 3)
@@ -113,14 +122,14 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
     },
 
     // `predicate(id)` decides which satellites are drawn
-    setVisible(predicate) {
+    setVisible(predicate: (id: string) => boolean) {
       isVisible = predicate
       rebuild()
     },
 
     // NORAD id of the nearest visible point within a few pixels of (x, y), or null
-    pick(x, y, width, height) {
-      let bestId = null
+    pick(x: number, y: number, width: number, height: number) {
+      let bestId: string | null = null
       let bestDistanceSq = PICK_RADIUS_PX ** 2
       drawn.forEach((satIndex, pointIndex) => {
         scratch.fromArray(positionBuffer, pointIndex * 3)
@@ -131,13 +140,13 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
         const distanceSq = dx * dx + dy * dy
         if (distanceSq >= bestDistanceSq || isBehindEarth(camera.position, scratch, globeRadius)) return
         bestDistanceSq = distanceSq
-        bestId = satellites[satIndex].id
+        bestId = satellites[satIndex]!.id
       })
       return bestId
     },
 
     // Enlarges the hovered point; pass null to clear
-    setHovered(id) {
+    setHovered(id: string | null) {
       if (id === hoveredId) return
       hoveredId = id
       updateHoverPoint()
@@ -148,9 +157,11 @@ export function createCatalogLayer({ scene, camera, globeRadius, getTimeMs }) {
       worker.terminate()
       scene.remove(points, hoverPoint)
       points.geometry.dispose()
-      points.material.dispose()
+      const pointsMaterial = points.material as THREE.Material
+      pointsMaterial.dispose()
       hoverPoint.geometry.dispose()
-      hoverPoint.material.dispose()
+      const hoverMaterial = hoverPoint.material as THREE.Material
+      hoverMaterial.dispose()
       texture.dispose()
     }
   }

@@ -59,10 +59,11 @@
   </v-container>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import type { CatalogValues } from '@/services/catalog'
 import EmptyState from '@/components/common/EmptyState.vue'
 import CatalogTable from '@/components/satellites/CatalogTable.vue'
 import CatalogPager from '@/components/satellites/CatalogPager.vue'
@@ -84,7 +85,7 @@ const notice = computed(() => {
 })
 const search = ref(String(route.query.q ?? ''))
 const debouncedSearch = useDebouncedRef(search)
-const sortKey = ref('name')
+const sortKey = ref<'name' | keyof CatalogValues>('name')
 const sortDesc = ref(false)
 const orbitFilter = ref(ALL_ORBITS)
 
@@ -94,7 +95,7 @@ const rows = computed(() => {
 })
 
 const counts = computed(() => {
-  const result = {}
+  const result: Record<string, number> = {}
   for (const row of rows.value) {
     if (row.orbit) result[row.orbit] = (result[row.orbit] ?? 0) + 1
   }

@@ -7,17 +7,16 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 
 const MIN_TILE_WIDTH_PX = 120
 
-const props = defineProps({
-  // [{ label, value }]
-  items: { type: Array, required: true },
-  // Fixed number of columns; by default as many as fit
-  columns: { type: Number, default: null }
-})
+// `columns`: fixed number of columns; by default as many as fit
+const props = withDefaults(
+  defineProps<{ items: { label: string; value: string }[]; columns?: number | null }>(),
+  { columns: null }
+)
 
 const gridStyle = computed(() => ({
   gridTemplateColumns: props.columns

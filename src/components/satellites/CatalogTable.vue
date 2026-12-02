@@ -64,8 +64,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import type { CatalogRow, CatalogValues } from '@/services/catalog'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
 import { useSettings } from '@/composables/useSettings'
 import { DASH, formatAge, formatDistanceKm, formatFixed } from '@/utils/format'
@@ -74,7 +75,7 @@ const STALE_TLE_DAYS = 30
 
 // The "Satellite" column sorts by name; every other column sorts by `row.values[key]`.
 // Headings are translated under `catalog.columns.<key>`.
-const COLUMNS = [
+const COLUMNS: { key: 'name' | keyof CatalogValues; numeric?: boolean }[] = [
   { key: 'name' },
   { key: 'launch' },
   { key: 'perigee', numeric: true },
@@ -86,19 +87,17 @@ const COLUMNS = [
   { key: 'age', numeric: true }
 ]
 
-defineProps({
-  // Rows from buildCatalogRow(), already filtered, sorted and paged
-  rows: { type: Array, required: true }
-})
+// `rows` come from buildCatalogRow(), already filtered, sorted and paged
+defineProps<{ rows: CatalogRow[] }>()
 
-const sortKey = defineModel('sortKey', { type: String, default: 'name' })
-const sortDesc = defineModel('sortDesc', { type: Boolean, default: false })
+const sortKey = defineModel<'name' | keyof CatalogValues>('sortKey', { default: 'name' })
+const sortDesc = defineModel<boolean>('sortDesc', { default: false })
 
 const { t } = useI18n()
 const { settings } = useSettings()
 
 // Clicking the sorted column flips the direction; another column sorts ascending
-function setSort(key) {
+function setSort(key: 'name' | keyof CatalogValues) {
   if (sortKey.value === key) {
     sortDesc.value = !sortDesc.value
     return
@@ -107,11 +106,11 @@ function setSort(key) {
   sortDesc.value = false
 }
 
-function distance(km) {
+function distance(km: number | null) {
   return formatDistanceKm(km, settings.distanceUnit)
 }
 
-function isStale(days) {
+function isStale(days: number | null) {
   return days !== null && days > STALE_TLE_DAYS
 }
 </script>

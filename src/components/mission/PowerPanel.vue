@@ -29,37 +29,37 @@
   </PanelCard>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { twoline2satrec } from 'satellite.js'
+import type { Satellite } from '@/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import ValueTiles from '@/components/common/ValueTiles.vue'
 import BatteryChart from '@/components/mission/BatteryChart.vue'
-import { DEFAULT_POWER } from '@/services/battery'
+import { DEFAULT_POWER, type PowerSettings } from '@/services/battery'
 import { orbitPowerProfile } from '@/services/power'
 import { DASH, formatFixed } from '@/utils/format'
 
-const props = defineProps({
-  // { id, name, tleLine1, tleLine2 } or null
-  satellite: { type: Object, default: null },
-  isLoading: { type: Boolean, default: false }
+const props = withDefaults(defineProps<{ satellite?: Satellite | null; isLoading?: boolean }>(), {
+  satellite: null,
+  isLoading: false
 })
 
 // Orbits barely change within half a minute, so the chart re-centres on "now" at this pace
 const REFRESH_INTERVAL_MS = 30000
 
 // Slider ranges for the three assumptions; `key` is also the property of the power budget
-const POWER_FIELDS = [
+const POWER_FIELDS: { key: keyof PowerSettings; unit: string; min: number; max: number; step: number }[] = [
   { key: 'capacityWh', unit: 'Wh', min: 20, max: 500, step: 10 },
   { key: 'loadW', unit: 'W', min: 10, max: 200, step: 5 },
   { key: 'solarW', unit: 'W', min: 0, max: 400, step: 10 }
 ]
 
 const { t } = useI18n()
-const power = reactive({ ...DEFAULT_POWER })
+const power: PowerSettings = reactive({ ...DEFAULT_POWER })
 const nowMs = ref(Date.now())
-let timer = null
+let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
   timer = setInterval(() => {

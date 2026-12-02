@@ -68,9 +68,11 @@
   </PanelCard>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
+import type { LiveSample } from '@/composables/useLiveSatellite'
 import PanelCard from '@/components/common/PanelCard.vue'
 import OrbitBadge from '@/components/common/OrbitBadge.vue'
 import { orbitClassOf } from '@/services/stats'
@@ -86,23 +88,25 @@ const PRESETS = [
   { id: '33591', label: 'NOAA 19' }
 ]
 
-const props = defineProps({
-  // Whole catalog, for the add box and presets
-  satellites: { type: Array, required: true },
-  // Watched satellites that exist in the catalog
-  watched: { type: Array, required: true },
-  // Map of NORAD id -> { lat, lon, altKm }
-  positions: { type: Map, required: true },
-  isLoading: { type: Boolean, default: false }
-})
+// `satellites`: whole catalog, for the add box and presets; `watched`: watched satellites that
+// exist in the catalog; `positions`: NORAD id -> live position
+const props = withDefaults(
+  defineProps<{
+    satellites: Satellite[]
+    watched: Satellite[]
+    positions: Map<string, LiveSample>
+    isLoading?: boolean
+  }>(),
+  { isLoading: false }
+)
 
-const selectedId = defineModel('selectedId', { type: String, default: null })
+const selectedId = defineModel<string | null>('selectedId', { default: null })
 
 const { t } = useI18n()
 const { settings } = useSettings()
 const { ids, isFull, isWatched, add, remove, MAX_WATCHED } = useWatchlist()
 
-const addValue = ref(null)
+const addValue = ref<string | null>(null)
 
 const rows = computed(() =>
   props.watched.map(sat => {
@@ -120,12 +124,12 @@ const rows = computed(() =>
 const catalogIds = computed(() => new Set(props.satellites.map(sat => sat.id)))
 const presets = computed(() => PRESETS.filter(({ id }) => catalogIds.value.has(id) && !isWatched(id)))
 
-function addSatellite(id) {
+function addSatellite(id: string) {
   addValue.value = null
   if (add(id)) selectedId.value = id
 }
 
-function removeSatellite(id) {
+function removeSatellite(id: string) {
   remove(id)
   if (selectedId.value === id) selectedId.value = ids.value[0] ?? null
 }

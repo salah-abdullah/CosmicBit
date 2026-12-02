@@ -2,14 +2,14 @@
   <span class="orbit-badge" :class="size" :style="style">{{ orbit ?? '?' }}</span>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { orbitColor } from '@/services/stats'
 
-const props = defineProps({
-  // 'LEO', 'MEO', 'GEO', 'HEO' or null when unknown
-  orbit: { type: String, default: null },
-  size: { type: String, default: 'medium', validator: value => ['small', 'medium', 'large'].includes(value) }
+// `orbit` is 'LEO', 'MEO', 'GEO', 'HEO' or null when unknown
+const props = withDefaults(defineProps<{ orbit?: string | null; size?: 'small' | 'medium' | 'large' }>(), {
+  orbit: null,
+  size: 'medium'
 })
 
 const style = computed(() => {

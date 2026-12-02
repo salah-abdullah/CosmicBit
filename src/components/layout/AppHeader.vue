@@ -138,7 +138,7 @@
   </v-app-bar>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -163,7 +163,7 @@ const dataSourceOptions = [
 
 const isDark = computed({
   get: () => settings.theme === 'dark',
-  set: value => {
+  set: (value: boolean) => {
     settings.theme = value ? 'dark' : 'light'
   }
 })
@@ -182,11 +182,11 @@ const sourceLabel = computed(() => {
 })
 
 // Search
-const searchField = ref(null)
-const searchValue = ref(null)
+const searchField = ref<{ blur: () => void; focus: () => void } | null>(null)
+const searchValue = ref<string | null>(null)
 const { searchText, items: searchItems } = useSatelliteSearch(satellites)
 
-function openSatellite(id) {
+function openSatellite(id: string | null) {
   if (!id) return
   router.push({ path: '/globe', query: { sat: id } })
   // Clear after the navigation so the box is ready for the next search
@@ -194,7 +194,7 @@ function openSatellite(id) {
   searchField.value?.blur()
 }
 
-function onKeydown(event) {
+function onKeydown(event: KeyboardEvent) {
   const target = event.target
   const isTyping =
     target instanceof HTMLElement &&
@@ -206,7 +206,7 @@ function onKeydown(event) {
 }
 
 // Data source: the catalog query is keyed by it, so every page loads the new source
-function chooseSource(value) {
+function chooseSource(value: string) {
   settings.dataSource = value
 }
 
@@ -234,7 +234,7 @@ async function toggleFullscreen() {
 
 // UTC clock
 const now = ref(new Date())
-let clockTimer = null
+let clockTimer: ReturnType<typeof setInterval> | undefined
 const utcTime = computed(() => now.value.toISOString().slice(11, 19))
 const utcDate = computed(() =>
   now.value.toLocaleDateString(locale.value, {

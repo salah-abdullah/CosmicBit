@@ -12,20 +12,18 @@
   </ul>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { formatCount } from '@/utils/format'
 
-const props = defineProps({
-  // [{ name, count }], largest first
-  groups: { type: Array, required: true }
-})
+// `groups`: largest first
+const props = defineProps<{ groups: { name: string; count: number }[] }>()
 
-const emit = defineEmits(['select'])
+const emit = defineEmits<{ select: [name: string] }>()
 
 const maxCount = computed(() => props.groups[0]?.count ?? 1)
 
-function barWidth(count) {
+function barWidth(count: number) {
   return `${(count / maxCount.value) * 100}%`
 }
 </script>

@@ -35,9 +35,10 @@
   </PanelCard>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import ValueTiles from '@/components/common/ValueTiles.vue'
 import GroundTrackMap from '@/components/mission/GroundTrackMap.vue'
@@ -54,15 +55,17 @@ import {
   formatSpeed
 } from '@/utils/format'
 
-const props = defineProps({
-  // { id, name, tleLine1, tleLine2 } or null
-  satellite: { type: Object, default: null },
-  // Other watched satellites as map dots: [{ id, label, lat, lon }]
-  fleet: { type: Array, default: () => [] },
-  isLoading: { type: Boolean, default: false }
-})
+// `fleet`: other watched satellites as map dots
+const props = withDefaults(
+  defineProps<{
+    satellite?: Satellite | null
+    fleet?: { id: string; label: string; lat: number; lon: number }[]
+    isLoading?: boolean
+  }>(),
+  { satellite: null, fleet: () => [], isLoading: false }
+)
 
-const emit = defineEmits(['select'])
+const emit = defineEmits<{ select: [id: string] }>()
 
 const { t } = useI18n()
 const { settings } = useSettings()

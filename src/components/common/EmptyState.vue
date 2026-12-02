@@ -7,7 +7,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 defineProps({
   text: { type: String, required: true },
   icon: { type: String, default: 'mdi-satellite-uplink' },

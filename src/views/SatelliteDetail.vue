@@ -45,7 +45,7 @@
   </v-container>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -70,7 +70,7 @@ const snackbar = reactive({ show: false, text: '' })
 const sat = computed(() => satellites.value.find(item => item.id === String(route.params.id)) ?? null)
 const pageUrl = computed(() => window.location.href)
 
-async function copy(text, what) {
+async function copy(text: string, what: string) {
   try {
     await navigator.clipboard.writeText(text)
     snackbar.text = t('detail.copied', { what })

@@ -29,9 +29,10 @@
   </v-container>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
 import WatchlistPanel from '@/components/mission/WatchlistPanel.vue'
 import MissionViewPanel from '@/components/mission/MissionViewPanel.vue'
 import PowerPanel from '@/components/mission/PowerPanel.vue'
@@ -47,13 +48,17 @@ const notice = computed(() => {
   const key = errorKey.value || warningKey.value
   return key ? t(key) : ''
 })
-const selectedId = ref(watchlist.value[0] ?? null)
+const selectedId = ref<string | null>(watchlist.value[0] ?? null)
 
-const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat])))
+const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat] as const)))
 
 // Watchlist: saved NORAD ids that exist in the loaded catalog
-const watched = computed(() => watchlist.value.map(id => satelliteById.value.get(id)).filter(Boolean))
-const selected = computed(() => satelliteById.value.get(selectedId.value) ?? watched.value[0] ?? null)
+const watched = computed(() =>
+  watchlist.value.map(id => satelliteById.value.get(id)).filter((sat): sat is Satellite => Boolean(sat))
+)
+const selected = computed(
+  () => (selectedId.value ? satelliteById.value.get(selectedId.value) : undefined) ?? watched.value[0] ?? null
+)
 
 const { positions } = useLiveFleet(() => watched.value)
 

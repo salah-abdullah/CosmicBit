@@ -9,9 +9,10 @@
   </PanelCard>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
 import PanelCard from '@/components/common/PanelCard.vue'
 import FactList from '@/components/common/FactList.vue'
 import { tleDetails } from '@/services/stats'
@@ -21,10 +22,7 @@ import { DASH, formatDistanceKm, formatFixed as fixed } from '@/utils/format'
 
 const HOURS_PER_DAY = 24
 
-const props = defineProps({
-  // { id, name, tleLine1, tleLine2 }
-  satellite: { type: Object, required: true }
-})
+const props = defineProps<{ satellite: Satellite }>()
 
 const { t } = useI18n()
 const { settings } = useSettings()
@@ -32,10 +30,10 @@ const { settings } = useSettings()
 const elements = computed(() => parseTleElements(props.satellite.tleLine1, props.satellite.tleLine2))
 const details = computed(() => tleDetails(props.satellite.tleLine1))
 
-const km = value => formatDistanceKm(value, settings.distanceUnit)
-const scientific = value => (value === null ? DASH : value.toExponential(4))
+const km = (value: number | null) => formatDistanceKm(value, settings.distanceUnit)
+const scientific = (value: number | null) => (value === null ? DASH : value.toExponential(4))
 
-function ageLabel(days) {
+function ageLabel(days: number | null | undefined) {
   if (days === null || days === undefined) return DASH
   if (days < 1) {
     const hours = Math.round(days * HOURS_PER_DAY)
@@ -45,12 +43,12 @@ function ageLabel(days) {
   return t('detail.daysOld', { n: wholeDays }, wholeDays)
 }
 
-function formatEpoch(epochMs) {
+function formatEpoch(epochMs: number | null) {
   return epochMs ? new Date(epochMs).toISOString().replace('T', ' ').slice(0, 19) : DASH
 }
 
 // One row: label and optional hint come from `detail.rows.<key>` / `detail.rows.<key>Hint`
-function row(key, value, hasHint = false) {
+function row(key: string, value: string | number, hasHint = false) {
   return { label: t(`detail.rows.${key}`), value, hint: hasHint ? t(`detail.rows.${key}Hint`) : '' }
 }
 

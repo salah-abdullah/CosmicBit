@@ -89,28 +89,32 @@
   </v-card>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import type { Satellite } from '@/types'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { useSettings } from '@/composables/useSettings'
 import { useSatelliteSearch } from '@/composables/useSatelliteSearch'
 import { formatCount } from '@/utils/format'
 
-const props = defineProps({
-  satellites: { type: Array, required: true },
-  // The selected satellite, or undefined while nothing is selected
-  current: { type: Object, default: null },
-  isLoading: { type: Boolean, default: false },
-  errorMessage: { type: String, default: '' },
-  // Orbit class -> number of satellites
-  classCounts: { type: Object, required: true },
-  visibleCount: { type: Number, required: true }
-})
+// `current` is the selected satellite, or undefined while nothing is selected;
+// `classCounts` maps orbit class -> number of satellites
+const props = withDefaults(
+  defineProps<{
+    satellites: Satellite[]
+    current?: Satellite | null
+    isLoading?: boolean
+    errorMessage?: string
+    classCounts: Record<string, number>
+    visibleCount: number
+  }>(),
+  { current: null, isLoading: false, errorMessage: '' }
+)
 
-const selectedId = defineModel('selectedId', { type: String, default: '' })
+const selectedId = defineModel<string>('selectedId', { default: '' })
 // Orbit classes shown in the live sky layer
-const orbitFilter = defineModel('orbitFilter', { type: Array, required: true })
-const watchlistOnly = defineModel('watchlistOnly', { type: Boolean, default: false })
+const orbitFilter = defineModel<string[]>('orbitFilter', { required: true })
+const watchlistOnly = defineModel<boolean>('watchlistOnly', { default: false })
 
 const { t } = useI18n()
 const { settings } = useSettings()

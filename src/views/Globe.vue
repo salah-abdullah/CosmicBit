@@ -12,8 +12,11 @@
 
     <!-- Overview of the satellite under the cursor -->
     <SatelliteTooltip
-      v-if="hoveredSatellite"
-      v-bind="hover"
+      v-if="hoveredSatellite && hover"
+      :x="hover.x"
+      :y="hover.y"
+      :width="hover.width"
+      :height="hover.height"
       :satellite="hoveredSatellite"
       :is-selected="hoveredSatellite.id === selectedId"
     />
@@ -42,10 +45,11 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import type { OrbitClass } from '@/types'
 import EarthGlobe from '@/components/globe/EarthGlobe.vue'
 import SatelliteTooltip from '@/components/globe/SatelliteTooltip.vue'
 import SatellitePicker from '@/components/globe/SatellitePicker.vue'
@@ -62,29 +66,31 @@ const { settings } = useSettings()
 const { t } = useI18n()
 const { satellites, isLoading, errorKey, ready } = useSatelliteCatalog()
 
-const globe = ref(null)
+const globe = ref<InstanceType<typeof EarthGlobe> | null>(null)
 const selectedId = ref('')
 // { id, x, y, width, height } while the cursor is over a satellite
-const hover = ref(null)
+const hover = ref<{ id: string; x: number; y: number; width: number; height: number } | null>(null)
 
-const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat])))
+const satelliteById = computed(() => new Map(satellites.value.map(sat => [sat.id, sat] as const)))
 const currentSatellite = computed(() => satelliteById.value.get(selectedId.value))
 const hoveredSatellite = computed(() =>
   hover.value ? (satelliteById.value.get(hover.value.id) ?? null) : null
 )
 
 // Live sky layer: every satellite as a point coloured by orbit class
-const orbitFilter = ref(ORBIT_CLASSES.map(cls => cls.key))
+const orbitFilter = ref<string[]>(ORBIT_CLASSES.map(cls => cls.key))
 const watchlistOnly = ref(false)
 
-const orbitById = computed(() => new Map(satellites.value.map(sat => [sat.id, orbitClassOf(sat.tleLine2)])))
+const orbitById = computed(
+  () => new Map(satellites.value.map(sat => [sat.id, orbitClassOf(sat.tleLine2)] as const))
+)
 
 const catalog = computed(() =>
   satellites.value.map(sat => ({ ...sat, color: orbitColor(orbitById.value.get(sat.id)) }))
 )
 
 const classCounts = computed(() => {
-  const counts = {}
+  const counts: Partial<Record<OrbitClass, number>> = {}
   for (const orbit of orbitById.value.values()) {
     if (orbit) counts[orbit] = (counts[orbit] ?? 0) + 1
   }
@@ -96,7 +102,7 @@ const visibleIds = computed(() => {
   const watchlist = new Set(settings.watchlist)
   return new Set(
     satellites.value
-      .filter(sat => classes.has(orbitById.value.get(sat.id)))
+      .filter(sat => classes.has(orbitById.value.get(sat.id) ?? ''))
       .filter(sat => !watchlistOnly.value || watchlist.has(sat.id))
       .map(sat => sat.id)
   )

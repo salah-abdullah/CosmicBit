@@ -4,9 +4,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { Chart as ChartJS } from 'chart.js'
+import { Chart as ChartJS, type ChartOptions, type TooltipItem } from 'chart.js'
+import type { AnnotationOptions } from 'chartjs-plugin-annotation'
 import annotationPlugin from 'chartjs-plugin-annotation'
 import { Line } from 'vue-chartjs'
 import '@/plugins/chart'
@@ -16,13 +17,15 @@ import { formatCount, formatFixed } from '@/utils/format'
 
 ChartJS.register(annotationPlugin)
 
-const props = defineProps({
-  // From orbitPowerProfile(): { minutes, litFlags, percents }
-  profile: { type: Object, required: true },
-  label: { type: String, default: 'Battery level' },
-  // Text on the line marking the present moment
-  nowLabel: { type: String, default: 'Now' }
-})
+// `profile` comes from orbitPowerProfile(); `nowLabel` is the text on the line marking the present moment
+const props = withDefaults(
+  defineProps<{
+    profile: { minutes: number[]; litFlags: boolean[]; percents: number[] }
+    label?: string
+    nowLabel?: string
+  }>(),
+  { label: 'Battery level', nowLabel: 'Now' }
+)
 
 const BATTERY_COLOR = '#4fc3f7'
 const SHADOW_FILL = 'rgba(121, 134, 203, 0.22)'
@@ -33,7 +36,10 @@ const { textColor, gridColor } = useChartTheme()
 const chartData = computed(() => ({
   datasets: [
     {
-      data: props.profile.minutes.map((minutes, index) => ({ x: minutes, y: props.profile.percents[index] })),
+      data: props.profile.minutes.map((minutes: number, index: number) => ({
+        x: minutes,
+        y: props.profile.percents[index]
+      })),
       borderColor: BATTERY_COLOR,
       borderWidth: 2,
       pointRadius: 0,
@@ -45,22 +51,22 @@ const chartData = computed(() => ({
 // One box per stretch in Earth's shadow, plus a line at "now"
 const annotations = computed(() => {
   const { minutes, litFlags } = props.profile
-  const boxes = Object.fromEntries(
+  const boxes: Record<string, AnnotationOptions> = Object.fromEntries(
     groupSunlitRuns(litFlags)
       .filter(run => !run.isSunlit)
       .map((run, index) => [
         `shadow${index}`,
         {
-          type: 'box',
-          xMin: minutes[run.start],
-          xMax: minutes[run.end],
+          type: 'box' as const,
+          xMin: minutes[run.start]!,
+          xMax: minutes[run.end]!,
           backgroundColor: SHADOW_FILL,
           borderWidth: 0
         }
       ])
   )
   boxes.now = {
-    type: 'line',
+    type: 'line' as const,
     xMin: 0,
     xMax: 0,
     borderColor: NOW_COLOR,
@@ -69,7 +75,7 @@ const annotations = computed(() => {
     label: {
       display: true,
       content: props.nowLabel,
-      position: 'start',
+      position: 'start' as const,
       color: '#000',
       backgroundColor: NOW_COLOR
     }
@@ -77,24 +83,28 @@ const annotations = computed(() => {
   return boxes
 })
 
-const chartOptions = computed(() => ({
+const chartOptions = computed<ChartOptions<'line'>>(() => ({
   responsive: true,
   maintainAspectRatio: false,
   animation: false,
   interaction: { mode: 'nearest', axis: 'x', intersect: false },
   scales: {
     x: {
-      type: 'linear',
+      type: 'linear' as const,
       min: props.profile.minutes[0],
       max: props.profile.minutes.at(-1),
       grid: { color: gridColor },
-      ticks: { color: textColor.value, maxTicksLimit: 8, callback: value => formatCount(Math.round(value)) }
+      ticks: {
+        color: textColor.value,
+        maxTicksLimit: 8,
+        callback: value => formatCount(Math.round(Number(value)))
+      }
     },
     y: {
       min: 0,
       max: 100,
       grid: { color: gridColor },
-      ticks: { color: textColor.value, stepSize: 25, callback: value => formatFixed(value, 0, ' %') }
+      ticks: { color: textColor.value, stepSize: 25, callback: value => formatFixed(Number(value), 0, ' %') }
     }
   },
   plugins: {
@@ -102,8 +112,8 @@ const chartOptions = computed(() => ({
     annotation: { annotations: annotations.value },
     tooltip: {
       callbacks: {
-        title: items => formatFixed(items[0].parsed.x, 0, ' min'),
-        label: item => formatFixed(item.parsed.y, 0, ' %')
+        title: (items: TooltipItem<'line'>[]) => formatFixed(items[0]!.parsed.x, 0, ' min'),
+        label: (item: TooltipItem<'line'>) => formatFixed(item.parsed.y, 0, ' %')
       }
     }
   }

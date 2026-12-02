@@ -1,7 +1,15 @@
 import * as THREE from 'three'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
-import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
+import { LineMaterial, type LineMaterialParameters } from 'three/examples/jsm/lines/LineMaterial.js'
+import type { Vec3 } from '@/types'
+
+export interface OrbitLine {
+  points: Vec3[]
+  color: string
+  width: number
+  isDashed: boolean
+}
 
 // Orbit lines for the selected satellite. WebGL can't draw plain lines wider than 1 px,
 // so these use three.js "fat lines", which take a width in pixels and support dashes.
@@ -13,20 +21,20 @@ const BEHIND_EARTH_OPACITY = 0.25
 const SOLID_OPACITY = 0.95
 const DASHED_OPACITY = 0.85
 
-export function createOrbitLayer(scene) {
+export function createOrbitLayer(scene: THREE.Scene) {
   const group = new THREE.Group()
   scene.add(group)
   const resolution = new THREE.Vector2(1, 1)
-  let materials = []
+  let materials: LineMaterial[] = []
 
   function clear() {
-    group.children.forEach(line => line.geometry.dispose())
+    group.children.forEach(line => (line as Line2).geometry.dispose())
     materials.forEach(material => material.dispose())
     group.clear()
     materials = []
   }
 
-  function addLine(positions, options, renderOrder) {
+  function addLine(positions: number[], options: LineMaterialParameters, renderOrder: number) {
     const material = new LineMaterial({
       dashSize: DASH_SIZE,
       gapSize: GAP_SIZE,
@@ -45,7 +53,7 @@ export function createOrbitLayer(scene) {
 
   return {
     // [{ points: [{ x, y, z }] in scene units, color (CSS), width (px), isDashed }]
-    setLines(lines) {
+    setLines(lines: OrbitLine[]) {
       clear()
       for (const { points, color, width, isDashed } of lines) {
         const positions = points.flatMap(({ x, y, z }) => [x, y, z])
@@ -68,12 +76,12 @@ export function createOrbitLayer(scene) {
       }
     },
 
-    setVisible(isVisible) {
+    setVisible(isVisible: boolean) {
       group.visible = isVisible
     },
 
     // Line widths are in pixels, so the materials need the canvas size
-    setResolution(width, height) {
+    setResolution(width: number, height: number) {
       resolution.set(width, height)
       materials.forEach(material => material.resolution.copy(resolution))
     },

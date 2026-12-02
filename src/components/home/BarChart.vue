@@ -4,21 +4,24 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import type { Chart, ScriptableContext, TooltipItem } from 'chart.js'
 import { Bar } from 'vue-chartjs'
 import '@/plugins/chart'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { formatCount } from '@/utils/format'
 
-const props = defineProps({
-  // [{ label, value, title? }]
-  items: { type: Array, required: true },
-  label: { type: String, default: 'Bar chart' },
-  // Top and bottom color of each bar
-  gradient: { type: Array, default: () => ['#4fc3f7', '#7e57c2'] },
-  showValues: { type: Boolean, default: false }
-})
+// `gradient`: top and bottom color of each bar
+const props = withDefaults(
+  defineProps<{
+    items: { label: string; value: number; title?: string }[]
+    label?: string
+    gradient?: [string, string]
+    showValues?: boolean
+  }>(),
+  { label: 'Bar chart', gradient: () => ['#4fc3f7', '#7e57c2'], showValues: false }
+)
 
 const BAR_RADIUS = 6
 const VALUE_LABEL_FONT = '11px sans-serif'
@@ -28,7 +31,7 @@ const MAX_LABEL_TILT_DEG = 45
 
 const { textColor, gridColor } = useChartTheme()
 
-function barGradient({ chart }) {
+function barGradient({ chart }: ScriptableContext<'bar'>) {
   const area = chart.chartArea
   const [top, bottom] = props.gradient
   if (!area) return top // the first pass runs before the chart has a size
@@ -72,7 +75,7 @@ const chartOptions = computed(() => ({
         color: textColor.value,
         maxTicksLimit: MAX_TICKS,
         font: { size: 11 },
-        callback: value => formatCount(value)
+        callback: (value: string | number) => formatCount(Number(value))
       }
     }
   },
@@ -80,8 +83,8 @@ const chartOptions = computed(() => ({
     legend: { display: false },
     tooltip: {
       callbacks: {
-        title: items => props.items[items[0].dataIndex].title ?? items[0].label,
-        label: item => formatCount(item.parsed.y)
+        title: (items: TooltipItem<'bar'>[]) => props.items[items[0]!.dataIndex]?.title ?? items[0]!.label,
+        label: (item: TooltipItem<'bar'>) => formatCount(item.parsed.y ?? 0)
       }
     }
   }
@@ -90,7 +93,7 @@ const chartOptions = computed(() => ({
 // Writes each bar's value above it, including 0 for an empty bar
 const valueLabels = {
   id: 'valueLabels',
-  afterDatasetsDraw(chart) {
+  afterDatasetsDraw(chart: Chart) {
     if (!props.showValues) return
     const { ctx, scales } = chart
     ctx.save()
@@ -98,9 +101,9 @@ const valueLabels = {
     ctx.fillStyle = textColor.value
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
-    chart.getDatasetMeta(0).data.forEach((bar, index) => {
+    chart.getDatasetMeta(0).data.forEach((bar, index: number) => {
       const value = props.items[index]?.value ?? 0
-      ctx.fillText(formatCount(value), bar.x, scales.y.getPixelForValue(value) - VALUE_LABEL_GAP_PX)
+      ctx.fillText(formatCount(value), bar.x, scales.y!.getPixelForValue(value) - VALUE_LABEL_GAP_PX)
     })
     ctx.restore()
   }

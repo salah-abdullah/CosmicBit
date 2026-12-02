@@ -24,18 +24,16 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { TooltipItem } from 'chart.js'
 import { Doughnut } from 'vue-chartjs'
 import '@/plugins/chart'
 import { ORBIT_CLASSES } from '@/services/stats'
 import { formatCount, formatFixed } from '@/utils/format'
 
-const props = defineProps({
-  // { LEO: n, MEO: n, GEO: n, HEO: n }
-  counts: { type: Object, required: true }
-})
+const props = defineProps<{ counts: Record<string, number> }>()
 
 const { t } = useI18n()
 
@@ -73,9 +71,10 @@ const chartOptions = computed(() => ({
     legend: { display: false },
     tooltip: {
       callbacks: {
-        title: items => `${items[0].label} · ${t(`orbit.${items[0].label}.short`)}`,
-        label: item =>
-          `${formatCount(item.parsed)} (${formatFixed(slices.value[item.dataIndex].percent, 1, ' %')})`
+        title: (items: TooltipItem<'doughnut'>[]) =>
+          `${items[0]!.label} · ${t(`orbit.${items[0]!.label}.short`)}`,
+        label: (item: TooltipItem<'doughnut'>) =>
+          `${formatCount(item.parsed)} (${formatFixed(slices.value[item.dataIndex]?.percent, 1, ' %')})`
       }
     }
   }
