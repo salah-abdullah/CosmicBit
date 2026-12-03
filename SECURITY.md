@@ -10,7 +10,7 @@ Please report security issues privately through GitHub's **Report a vulnerabilit
 
 - Handling of fetched data (TLE parsing and validation) and `localStorage` contents
 - Anything that renders third-party text (satellite names are rendered as text, never with `v-html`)
-- Third-party requests beyond the documented ones (the satellite-data providers and the Esri map tiles on the globe)
+- Third-party requests beyond the documented ones (the satellite-data providers and the NASA GIBS and OpenStreetMap map tiles on the globe)
 
 ## Supported versions
 
