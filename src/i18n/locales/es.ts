@@ -294,9 +294,7 @@ export default {
     baseMapDesc: 'Imágenes sobre la superficie de la Tierra.',
     baseMaps: {
       Satellite: 'Satélite',
-      Street: 'Calles',
-      Dark: 'Oscuro',
-      Light: 'Claro'
+      Street: 'Calles'
     },
     brightness: 'Brillo del mapa',
     brightnessDesc: 'Oscurecer o aclarar el mapa base.',

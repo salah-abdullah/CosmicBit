@@ -21,7 +21,7 @@
     </ul>
 
     <div v-if="settings.showFps" class="fps">{{ t('globe.fps', { count: formatCount(fps) }) }}</div>
-    <div class="credit">{{ ESRI_CREDIT }}</div>
+    <div class="credit">{{ baseMapSource.credit }}</div>
   </div>
 </template>
 
@@ -121,14 +121,24 @@ const ORBIT_COLORS: Record<string, string> = {
 }
 const QUALITY_SCALES: Record<string, number> = { Low: 0.5, Medium: 0.75, High: 1 }
 
-// Esri public tile services: no API key required (attribution is mandatory)
-const ESRI_TILES = 'https://services.arcgisonline.com/ArcGIS/rest/services'
-const ESRI_CREDIT = 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
-const BASE_MAPS: Record<string, { path: string; maxLevel: number }> = {
-  Satellite: { path: 'World_Imagery', maxLevel: 19 },
-  Street: { path: 'World_Street_Map', maxLevel: 19 },
-  Dark: { path: 'Canvas/World_Dark_Gray_Base', maxLevel: 16 },
-  Light: { path: 'Canvas/World_Light_Gray_Base', maxLevel: 16 }
+// Open tile sources, no API key needed. Both credits are mandatory.
+type BaseMapSource = {
+  url: (x: number, y: number, level: number) => string
+  maxLevel: number
+  credit: string
+}
+const BASE_MAPS: Record<string, BaseMapSource> = {
+  Satellite: {
+    url: (x, y, level) =>
+      `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/${level}/${y}/${x}.jpeg`,
+    maxLevel: 8,
+    credit: 'NASA Earth Observatory, Blue Marble (GIBS)'
+  },
+  Street: {
+    url: (x, y, level) => `https://tile.openstreetmap.org/${level}/${x}/${y}.png`,
+    maxLevel: 19,
+    credit: '© OpenStreetMap contributors'
+  }
 }
 
 const container = ref<HTMLElement | null>(null)
@@ -171,14 +181,12 @@ function orbitColorCss() {
 
 // --- Globe look -------------------------------------------------------------
 
+const baseMapSource = computed(() => BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Satellite!)
+
 function applyBaseMap() {
   if (!globe) return
-  const { path, maxLevel } = BASE_MAPS[settings.baseMap] ?? BASE_MAPS.Satellite!
-  globe
-    .globeTileEngineUrl(
-      (x: number, y: number, level: number) => `${ESRI_TILES}/${path}/MapServer/tile/${level}/${y}/${x}`
-    )
-    .globeTileEngineMaxLevel(maxLevel)
+  const { url, maxLevel } = baseMapSource.value
+  globe.globeTileEngineUrl(url).globeTileEngineMaxLevel(maxLevel)
 }
 
 function applyGlobeLook() {

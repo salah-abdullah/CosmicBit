@@ -11,4 +11,4 @@ Credit: NASA Earth Observatory (Blue Marble by Reto Stöckli). NASA imagery is n
 copyright in the United States and may be reused with this credit; see the
 [NASA media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
 
-The 3D globe uses Esri's map tiles instead, for detail when zooming in (see `EarthGlobe.vue`).
+The 3D globe uses NASA GIBS (Blue Marble) and OpenStreetMap tiles instead, for detail when zooming in (see `EarthGlobe.vue`).

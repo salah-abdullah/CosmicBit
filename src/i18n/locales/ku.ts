@@ -293,9 +293,7 @@ export default {
     baseMapDesc: 'Wêneyên li ser rûyê Erdê.',
     baseMaps: {
       Satellite: 'Satelît',
-      Street: 'Kolan',
-      Dark: 'Tarî',
-      Light: 'Ronî'
+      Street: 'Kolan'
     },
     brightness: 'Ronahiya nexşeyê',
     brightnessDesc: 'Nexşeya bingehîn tarî an ronî bike.',

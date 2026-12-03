@@ -10,7 +10,7 @@ const BLANK_PNG = Buffer.from(
 export { ISS }
 
 /**
- * `test` with three extras: CelesTrak and Esri are mocked, and any console error or
+ * `test` with three extras: CelesTrak and the map tile servers are mocked, and any console error or
  * uncaught exception fails the test.
  */
 export const test = base.extend({
@@ -24,7 +24,7 @@ export const test = base.extend({
     await page.route('https://celestrak.org/**', route =>
       route.fulfill({ contentType: 'text/plain', body: toTleText(ALL) })
     )
-    await page.route('https://**.arcgisonline.com/**', route =>
+    await page.route(/gibs.earthdata.nasa.gov|tile.openstreetmap.org/, route =>
       route.fulfill({ contentType: 'image/png', body: BLANK_PNG })
     )
 

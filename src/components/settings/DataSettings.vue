@@ -46,8 +46,13 @@ const CREDITS = [
   { name: 'TLE API (Ivan Stanojević)', url: 'https://tle.ivanstanojevic.me' },
   { name: 'ARISS', url: 'https://www.ariss.org' },
   {
-    name: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community (globe map)',
-    url: 'https://www.esri.com'
+    name: 'NASA Earth Observatory: Blue Marble via GIBS (globe satellite map, public domain)',
+    url: 'https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api'
+  },
+  {
+    name: '© OpenStreetMap contributors (globe street map)',
+    url: 'https://www.openstreetmap.org/copyright',
+    license: { name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/' }
   },
   { name: 'NASA Earth Observatory: Blue Marble (mission map)', url: 'https://earthobservatory.nasa.gov' }
 ]

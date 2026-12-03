@@ -292,9 +292,7 @@ export default {
     baseMapDesc: 'الصور المعروضة على سطح الأرض.',
     baseMaps: {
       Satellite: 'قمر صناعي',
-      Street: 'شوارع',
-      Dark: 'داكنة',
-      Light: 'فاتحة'
+      Street: 'شوارع'
     },
     brightness: 'سطوع الخريطة',
     brightnessDesc: 'تعتيم الخريطة الأساسية أو تفتيحها.',

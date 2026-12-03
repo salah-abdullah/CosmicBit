@@ -5,6 +5,7 @@ import { SUPPORTED_LOCALES, detectLocale } from '@/i18n/locales'
 
 const STORAGE_KEY = 'cosmicbit-settings'
 const ORBIT_STYLES = ['passes']
+export const BASE_MAPS = ['Satellite', 'Street']
 export const MAX_WATCHED = 12
 
 export const defaultSettings: Settings = {
@@ -54,6 +55,8 @@ function loadSettings(): Settings {
     }
     // Older versions saved an orbit style that no longer exists
     if (!ORBIT_STYLES.includes(known.orbitStyle as string)) delete known.orbitStyle
+    // Older versions offered base maps that are no longer available
+    if (!BASE_MAPS.includes(known.baseMap as string)) delete known.baseMap
     if (!SUPPORTED_LOCALES.includes(known.locale as string)) delete known.locale
     return { ...defaultSettings, ...known }
   } catch (error) {

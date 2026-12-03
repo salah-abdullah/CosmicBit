@@ -116,7 +116,7 @@ with an analytics dashboard, a sortable catalog, a TLE decoder and a mission-con
 | Satellite names come from third parties                   | Rendered as text, **never with `v-html`**                                                                                                                                                      |
 | `localStorage` can hold anything                          | Settings are parsed in `try/catch` and **merged over defaults** before use                                                                                                                     |
 | Power needs to follow the real sun                        | `sun.ts` computes the sun direction, a cylindrical Earth-shadow test and the terminator. `battery.ts` and `power.ts` turn the sunlit/eclipse timeline of three orbits into a charge curve      |
-| Third-party requests have privacy costs                   | Fonts and the mission map's imagery ship with the app. Besides the data providers, only the globe's Esri tiles come from another server                                                        |
+| Third-party requests have privacy costs                   | Fonts and the mission map's imagery ship with the app. Besides the data providers, only the globe's map tiles (NASA GIBS, OpenStreetMap) come from other servers                               |
 | globe.gl moved off CesiumJS                               | Lighter stack built mostly on MIT libraries. The trade-off: no 2D/Columbus view and a spherical Earth, which is invisible at satellite scale                                                   |
 
 ### Architecture
@@ -232,9 +232,9 @@ npm test
 
 Orbital data comes from [CelesTrak](https://celestrak.org), [SatNOGS DB](https://db.satnogs.org) (CC BY-SA 4.0) and the community [TLE API](https://tle.ivanstanojevic.me). TLE accuracy degrades with age (roughly km per day for LEO), so the dashboard shows how fresh the catalog is. Every source is credited in the app under Settings → Data.
 
-CosmicBit's source code is [MIT](LICENSE). Orbital data stays under its providers' terms, and libraries keep their own licenses: globe.gl, three.js, satellite.js, Vue, Vuetify and Chart.js are MIT; `h3-js` and the Material Design Icons font are Apache-2.0. Globe imagery is © Esri, Maxar, Earthstar Geographics and the GIS User Community; the mission map uses NASA Blue Marble ([source](public/textures/README.md)).
+CosmicBit's source code is [MIT](LICENSE). Orbital data stays under its providers' terms, and libraries keep their own licenses: globe.gl, three.js, satellite.js, Vue, Vuetify and Chart.js are MIT; `h3-js` and the Material Design Icons font are Apache-2.0. Globe imagery comes from NASA GIBS (Blue Marble, public domain) and © OpenStreetMap contributors (ODbL); the mission map uses a bundled NASA Blue Marble ([source](public/textures/README.md)).
 
-> Anyone hosting CosmicBit publicly should cover the Esri tile requests in a privacy policy, since they come from a third-party server.
+> Anyone hosting CosmicBit publicly should cover the NASA GIBS and OpenStreetMap tile requests in a privacy policy, since they come from third-party servers.
 
 ## 🙏 Credits
 

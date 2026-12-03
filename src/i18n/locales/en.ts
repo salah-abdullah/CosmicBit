@@ -292,9 +292,7 @@ export default {
     baseMapDesc: "Imagery drawn on the Earth's surface.",
     baseMaps: {
       Satellite: 'Satellite',
-      Street: 'Street',
-      Dark: 'Dark',
-      Light: 'Light'
+      Street: 'Street'
     },
     brightness: 'Map brightness',
     brightnessDesc: 'Dim or brighten the base map.',

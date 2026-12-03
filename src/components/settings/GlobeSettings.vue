@@ -38,8 +38,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingRow from '@/components/settings/SettingRow.vue'
 import { useSettings } from '@/composables/useSettings'
+import { BASE_MAPS } from '@/stores/settings'
 
-const BASE_MAPS = ['Satellite', 'Street', 'Dark', 'Light']
 // Setting key -> message key under `settings`
 const TOGGLES = [
   { key: 'showAtmosphere', messageKey: 'atmosphere' },

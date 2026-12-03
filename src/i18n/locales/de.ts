@@ -293,9 +293,7 @@ export default {
     baseMapDesc: 'Bilder auf der Erdoberfläche.',
     baseMaps: {
       Satellite: 'Satellit',
-      Street: 'Straßen',
-      Dark: 'Dunkel',
-      Light: 'Hell'
+      Street: 'Straßen'
     },
     brightness: 'Kartenhelligkeit',
     brightnessDesc: 'Die Basiskarte abdunkeln oder aufhellen.',
