@@ -10,7 +10,8 @@ import { createVuetify } from 'vuetify'
 // Vuetify has no Kurmanji messages, so its own component text falls back to English there
 import { en, de, es, fr, ar } from 'vuetify/locale'
 import { router } from './router'
-import { i18n } from './i18n'
+import { i18n, loadLocale } from './i18n'
+import { useSettings } from './composables/useSettings'
 import { pinia } from './stores/pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { queryClient } from './plugins/queryClient'
@@ -29,10 +30,13 @@ const vuetify = createVuetify({
   }
 })
 
-createApp(App)
-  .use(pinia)
-  .use(VueQueryPlugin, { queryClient })
-  .use(router)
-  .use(i18n)
-  .use(vuetify)
-  .mount('#app')
+// Fetch the saved language before the first render so the page does not flash English
+void loadLocale(useSettings().settings.locale).then(() => {
+  createApp(App)
+    .use(pinia)
+    .use(VueQueryPlugin, { queryClient })
+    .use(router)
+    .use(i18n)
+    .use(vuetify)
+    .mount('#app')
+})
