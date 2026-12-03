@@ -27,6 +27,16 @@ describe('useSettings', () => {
     expect(settings.baseMap).toBe(defaultSettings.baseMap)
   })
 
+  it('replaces a removed base map with the default', async () => {
+    const { settings, defaultSettings } = await loadWith(JSON.stringify({ baseMap: 'Dark' }))
+    expect(settings.baseMap).toBe(defaultSettings.baseMap)
+  })
+
+  it('keeps a base map that is still offered', async () => {
+    const { settings } = await loadWith(JSON.stringify({ baseMap: 'Street' }))
+    expect(settings.baseMap).toBe('Street')
+  })
+
   it('drops unknown keys and unsupported languages', async () => {
     const { settings, defaultSettings } = await loadWith(JSON.stringify({ legacyOption: true, locale: 'xx' }))
     expect('legacyOption' in settings).toBe(false)
