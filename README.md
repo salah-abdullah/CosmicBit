@@ -24,17 +24,11 @@ with an analytics dashboard, a sortable catalog, a TLE decoder and a mission-con
 ![license](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)
 ![backend](https://img.shields.io/badge/backend-none-lightgrey?style=flat-square)
 
-[**Demo**](#-demo) · [**Features**](#-features) · [**Under the hood**](#%EF%B8%8F-under-the-hood) · [**Structure**](#%EF%B8%8F-project-structure) · [**Getting started**](#-getting-started) · [**Contact**](#-contact)
+[**Features**](#-features) · [**Under the hood**](#%EF%B8%8F-under-the-hood) · [**Structure**](#%EF%B8%8F-project-structure) · [**Getting started**](#-getting-started) · [**Contact**](#-contact)
 
 </div>
 
 <br/>
-
-## 🎬 Demo
-
-<p align="center"><img src="docs/screenshots/showcase.gif" alt="CosmicBit demo: live globe, dashboard, catalog and mission control" width="100%" /></p>
-
-<p align="center"><sub>The GIF is compressed. A <b>full-quality video</b> is in <a href="docs/screenshots/showcase.mp4"><code>docs/screenshots/showcase.mp4</code></a>.</sub></p>
 
 ## ✨ Features
 
