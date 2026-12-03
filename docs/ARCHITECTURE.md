@@ -64,7 +64,7 @@ Six languages (en, de, es, fr, ar, ku) with `vue-i18n`. Arabic switches the whol
 ## Privacy and security
 
 - No backend, account or tracking.
-- Fonts, icons and the mission map's imagery ship with the app. Besides the satellite-data providers, only the globe's Esri map tiles load from another server.
+- Fonts, icons and the mission map's imagery ship with the app. Besides the satellite-data providers, only the globe's NASA GIBS and OpenStreetMap map tiles load from another server.
 - Satellite names come from third parties and are rendered as text, never with `v-html`.
 - Fetched TLEs and `localStorage` contents are validated at the boundary.
 
