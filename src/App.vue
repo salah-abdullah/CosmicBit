@@ -53,6 +53,7 @@ import AppLogo from '@/components/layout/AppLogo.vue'
 import { useSettings } from '@/composables/useSettings'
 import { numberLocale } from '@/utils/format'
 import { isRtl } from '@/i18n/locales'
+import { loadLocale } from '@/i18n'
 
 const APP_NAME = 'CosmicBit'
 
@@ -96,7 +97,10 @@ watch(
 // Same for the language: app text, Vuetify's own text, numbers and the page's lang attribute
 watch(
   () => settings.locale,
-  code => {
+  async code => {
+    await loadLocale(code)
+    // The language may have been switched again while the chunk was loading
+    if (settings.locale !== code) return
     locale.value = code
     vuetifyLocale.current.value = code
     numberLocale.value = code

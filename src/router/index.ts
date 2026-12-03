@@ -1,11 +1,14 @@
 // src/router/index.ts
 import { createRouter, createWebHistory } from 'vue-router'
-import Home from '@/views/Home.vue'
 
-// Every page except the dashboard is loaded on demand; the globe pulls in three.js.
+// Every page is loaded on demand: the dashboard pulls in Chart.js, the globe pulls in three.js.
 const routes = [
   { path: '/', redirect: '/home' },
-  { path: '/home', component: Home, meta: { titleKey: 'nav.dashboard', icon: 'mdi-view-dashboard-outline' } },
+  {
+    path: '/home',
+    component: () => import('@/views/Home.vue'),
+    meta: { titleKey: 'nav.dashboard', icon: 'mdi-view-dashboard-outline' }
+  },
   {
     path: '/mission',
     component: () => import('@/views/MissionControl.vue'),
