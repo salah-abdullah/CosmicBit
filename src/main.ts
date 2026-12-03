@@ -2,7 +2,6 @@ import { createApp } from 'vue'
 import App from './App.vue'
 
 import 'vuetify/styles'
-import '@mdi/font/css/materialdesignicons.css'
 // Space Grotesk for the CosmicBit wordmark, bundled with the app: loading it from Google
 // Fonts would send every visitor's IP address to Google
 import '@fontsource/space-grotesk/400.css'
@@ -15,12 +14,11 @@ import { i18n } from './i18n'
 import { pinia } from './stores/pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { queryClient } from './plugins/queryClient'
+import { icons } from './plugins/icons'
 
 // Components and directives are auto-imported by vite-plugin-vuetify.
 const vuetify = createVuetify({
-  icons: {
-    defaultSet: 'mdi'
-  },
+  icons,
   // Built-in component text (pagination, "No data available", ...); App.vue switches it
   locale: {
     locale: 'en',
