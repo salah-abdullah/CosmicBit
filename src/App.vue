@@ -28,6 +28,8 @@
           :to="item.to"
           link
           router
+          @mouseenter="prefetchRoute(item.to)"
+          @focus="prefetchRoute(item.to)"
         />
       </v-list>
     </v-navigation-drawer>
@@ -43,7 +45,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useLocale, useTheme } from 'vuetify'
 import AppHeader from '@/components/layout/AppHeader.vue'
@@ -66,6 +68,17 @@ const navItems = [
 ]
 
 const route = useRoute()
+const router = useRouter()
+
+// Start loading a page's chunk (the globe pulls in three.js) when its link is hovered or focused
+function prefetchRoute(to: string) {
+  for (const record of router.resolve(to).matched) {
+    const component = record.components?.default
+    if (typeof component === 'function' && !('__vccOpts' in component)) {
+      void (component as () => Promise<unknown>)().catch(error => console.warn('Prefetch failed', error))
+    }
+  }
+}
 const theme = useTheme()
 const vuetifyLocale = useLocale()
 const { t, locale } = useI18n()

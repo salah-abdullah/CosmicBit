@@ -10,6 +10,18 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src')
     }
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // three.js and globe.gl cache separately in the browser, so a globe.gl update keeps three.js cached
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'three'
+          if (id.includes('/node_modules/globe.gl/') || id.includes('/node_modules/three-globe/'))
+            return 'globe-gl'
+        }
+      }
+    }
+  },
   server: {
     port: 4000,
     proxy: {
