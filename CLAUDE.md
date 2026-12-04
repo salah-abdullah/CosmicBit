@@ -9,9 +9,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm test` — Vitest unit tests (`src/**/*.test.ts`, jsdom, config in [vitest.config.ts](vitest.config.ts)); `npx vitest run src/services/tle.test.ts` runs one file. Fixtures with real TLEs are in [src/test/fixtures.ts](src/test/fixtures.ts)
 - `npm run test:e2e` — Playwright smoke tests in `e2e/` (starts the dev server on port 4000, mocks CelesTrak and the map tile servers in [e2e/fixtures.ts](e2e/fixtures.ts), and fails on any console error). First run needs `npx playwright install chromium`
 - `npm run typecheck` — `vue-tsc --noEmit` (strict); `npm run build` runs it before Vite
-- `npm run lint` — ESLint ([eslint.config.js](eslint.config.js)); `npm run format` — Prettier (most files are not yet Prettier-formatted, so don't run it as part of unrelated changes)
+- `npm run lint` — ESLint ([eslint.config.js](eslint.config.js)); `npm run format` — Prettier (`src` and `e2e` are fully Prettier-formatted; a husky pre-commit hook runs lint-staged, i.e. ESLint `--fix` and Prettier on staged files, and a `commit-msg` hook enforces Conventional Commits)
+- `npm run test:coverage` — Vitest with v8 coverage (only `src/services/**` and `src/stores/**` are measured)
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, tests and build on pushes to `main` and on PRs.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, tests with coverage, build and the Playwright E2E tests on pushes to `main` and on PRs, and uploads the Playwright report when it fails.
+
+Design decisions and their reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the decision records in [docs/adr/](docs/adr/) give the alternatives and consequences. Add a new ADR when a decision changes how the app is built.
+
+Unexpected errors in components, watchers and lifecycle hooks go through `app.config.errorHandler` in [src/main.ts](src/main.ts) to [src/composables/useAppError.ts](src/composables/useAppError.ts): the details are logged with `console.error` and App.vue shows a friendly snackbar.
 
 ## Architecture
 
