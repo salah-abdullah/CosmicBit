@@ -3,7 +3,7 @@ import { reportUnexpectedError, useAppError } from './useAppError'
 
 describe('useAppError', () => {
   afterEach(() => {
-    useAppError().hasUnexpectedError.value = false
+    useAppError().dismissUnexpectedError()
     vi.restoreAllMocks()
   })
 
@@ -16,5 +16,15 @@ describe('useAppError', () => {
 
     expect(useAppError().hasUnexpectedError.value).toBe(true)
     expect(spy).toHaveBeenCalledWith('Unexpected error', 'render function', error)
+  })
+
+  it('dismisses the message through the action, not by writing the flag', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    reportUnexpectedError(new Error('boom'))
+    const { hasUnexpectedError, dismissUnexpectedError } = useAppError()
+
+    dismissUnexpectedError()
+
+    expect(hasUnexpectedError.value).toBe(false)
   })
 })

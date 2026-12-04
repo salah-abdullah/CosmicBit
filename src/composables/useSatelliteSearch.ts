@@ -17,7 +17,7 @@ export function useSatelliteSearch(
   selectedId: MaybeRefOrGetter<string> = ''
 ) {
   const searchText = ref('')
-  const debouncedText = useDebouncedRef(searchText)
+  const { debounced: debouncedText } = useDebouncedRef(searchText)
 
   const items = computed(() => {
     const all = toValue(satellites)

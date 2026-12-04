@@ -42,10 +42,16 @@
     </v-main>
 
     <!-- Friendly message for errors that nothing else caught; details are in the console -->
-    <v-snackbar v-model="hasUnexpectedError" color="error" :timeout="8000" multi-line>
+    <v-snackbar
+      :model-value="hasUnexpectedError"
+      color="error"
+      :timeout="8000"
+      multi-line
+      @update:model-value="value => !value && dismissUnexpectedError()"
+    >
       {{ t('app.unexpectedError') }}
       <template #actions>
-        <v-btn variant="text" @click="hasUnexpectedError = false">{{ t('app.dismiss') }}</v-btn>
+        <v-btn variant="text" @click="dismissUnexpectedError()">{{ t('app.dismiss') }}</v-btn>
       </template>
     </v-snackbar>
   </v-app>
@@ -93,7 +99,7 @@ const theme = useTheme()
 const vuetifyLocale = useLocale()
 const { t, locale } = useI18n()
 const { settings } = useSettings()
-const { hasUnexpectedError } = useAppError()
+const { hasUnexpectedError, dismissUnexpectedError } = useAppError()
 
 // The saved theme is the source of truth; Vuetify's theme follows it.
 watch(

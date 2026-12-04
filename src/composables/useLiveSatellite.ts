@@ -1,4 +1,13 @@
-import { ref, shallowRef, watch, onMounted, onBeforeUnmount } from 'vue'
+import {
+  computed,
+  ref,
+  shallowRef,
+  toValue,
+  watch,
+  onMounted,
+  onScopeDispose,
+  type MaybeRefOrGetter
+} from 'vue'
 import * as satellite from 'satellite.js'
 import { ORBIT_PASSES, currentOrbitSpan } from '@/services/orbitPaths'
 import type { SatRec, Satellite, TrackSample } from '@/types'
@@ -63,9 +72,10 @@ export function sampleAt(satrec: SatRec, date: Date): LiveSample | null {
 // one unbroken line; slow tracks that take longer than MAX_SWEEP_ORBITS use node-to-node orbits.
 // Track points are [lat, lon, t] with t from -1 to 2: t < 0 is the previous orbit, 0 … 1 the
 // current one, t > 1 the next one.
-// `getSatellite` is a getter returning `{ tleLine1, tleLine2 }` or a falsy value.
+// `target` is a value, ref or getter of `{ tleLine1, tleLine2 }` or a falsy value.
+// `live` and `track` are read-only views.
 export function useLiveSatellite(
-  getSatellite: () => Pick<Satellite, 'tleLine1' | 'tleLine2'> | null | undefined
+  target: MaybeRefOrGetter<Pick<Satellite, 'tleLine1' | 'tleLine2'> | null | undefined>
 ) {
   const live = ref<LiveSample | null>(null)
   const track = shallowRef<TrackSample[]>([])
@@ -98,7 +108,7 @@ export function useLiveSatellite(
   }
 
   watch(
-    getSatellite,
+    () => toValue(target),
     sat => {
       satrec = sat ? satellite.twoline2satrec(sat.tleLine1, sat.tleLine2) : null
       refresh()
@@ -115,7 +125,7 @@ export function useLiveSatellite(
     }, UPDATE_INTERVAL_MS)
   })
 
-  onBeforeUnmount(() => clearInterval(timer))
+  onScopeDispose(() => clearInterval(timer))
 
-  return { live, track }
+  return { live: computed(() => live.value), track: computed(() => track.value) }
 }
