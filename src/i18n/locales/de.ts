@@ -2,7 +2,9 @@
 export default {
   app: {
     tagline: 'Satelliten live verfolgen',
-    home: 'CosmicBit Startseite'
+    home: 'CosmicBit Startseite',
+    unexpectedError: 'Etwas ist schiefgelaufen. Bitte versuche es erneut oder lade die Seite neu.',
+    dismiss: 'Schließen'
   },
   nav: {
     home: 'Start',

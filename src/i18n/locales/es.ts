@@ -2,7 +2,9 @@
 export default {
   app: {
     tagline: 'Seguimiento de satélites en vivo',
-    home: 'Inicio de CosmicBit'
+    home: 'Inicio de CosmicBit',
+    unexpectedError: 'Algo salió mal. Inténtalo de nuevo o recarga la página.',
+    dismiss: 'Cerrar'
   },
   nav: {
     home: 'Inicio',

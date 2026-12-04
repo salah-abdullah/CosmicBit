@@ -2,7 +2,9 @@
 export default {
   app: {
     tagline: 'Live satellite tracking',
-    home: 'CosmicBit home'
+    home: 'CosmicBit home',
+    unexpectedError: 'Something went wrong. Please try again or reload the page.',
+    dismiss: 'Dismiss'
   },
   nav: {
     home: 'Home',

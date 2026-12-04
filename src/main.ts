@@ -16,6 +16,7 @@ import { pinia } from './stores/pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { queryClient } from './plugins/queryClient'
 import { icons } from './plugins/icons'
+import { reportUnexpectedError } from './composables/useAppError'
 
 // Components and directives are auto-imported by vite-plugin-vuetify.
 const vuetify = createVuetify({
@@ -32,11 +33,8 @@ const vuetify = createVuetify({
 
 // Fetch the saved language before the first render so the page does not flash English
 void loadLocale(useSettings().settings.locale).then(() => {
-  createApp(App)
-    .use(pinia)
-    .use(VueQueryPlugin, { queryClient })
-    .use(router)
-    .use(i18n)
-    .use(vuetify)
-    .mount('#app')
+  const app = createApp(App)
+  // Last line of defence for errors thrown in components, watchers and lifecycle hooks
+  app.config.errorHandler = (error, _instance, info) => reportUnexpectedError(error, info)
+  app.use(pinia).use(VueQueryPlugin, { queryClient }).use(router).use(i18n).use(vuetify).mount('#app')
 })

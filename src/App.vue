@@ -40,6 +40,14 @@
     <v-main>
       <router-view />
     </v-main>
+
+    <!-- Friendly message for errors that nothing else caught; details are in the console -->
+    <v-snackbar v-model="hasUnexpectedError" color="error" :timeout="8000" multi-line>
+      {{ t('app.unexpectedError') }}
+      <template #actions>
+        <v-btn variant="text" @click="hasUnexpectedError = false">{{ t('app.dismiss') }}</v-btn>
+      </template>
+    </v-snackbar>
   </v-app>
 </template>
 
@@ -51,6 +59,7 @@ import { useLocale, useTheme } from 'vuetify'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import { useSettings } from '@/composables/useSettings'
+import { useAppError } from '@/composables/useAppError'
 import { numberLocale } from '@/utils/format'
 import { isRtl } from '@/i18n/locales'
 import { loadLocale } from '@/i18n'
@@ -84,6 +93,7 @@ const theme = useTheme()
 const vuetifyLocale = useLocale()
 const { t, locale } = useI18n()
 const { settings } = useSettings()
+const { hasUnexpectedError } = useAppError()
 
 // The saved theme is the source of truth; Vuetify's theme follows it.
 watch(
