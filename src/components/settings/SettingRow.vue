@@ -12,10 +12,14 @@
 </template>
 
 <script setup lang="ts">
-defineProps({
-  title: { type: String, required: true },
-  description: { type: String, default: '' }
-})
+withDefaults(defineProps<{ title: string; description?: string }>(), { description: '' })
+
+defineSlots<{
+  // The control
+  default?(): unknown
+  // Replaces `description`
+  description?(): unknown
+}>()
 </script>
 
 <style scoped>

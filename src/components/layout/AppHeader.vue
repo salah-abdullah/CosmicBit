@@ -9,7 +9,7 @@
 
       <!-- Quick search: jump straight to a satellite on the globe -->
       <v-autocomplete
-        ref="searchField"
+        ref="searchFieldEl"
         v-model="searchValue"
         v-model:search="searchText"
         :items="searchItems"
@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
@@ -182,7 +182,7 @@ const sourceLabel = computed(() => {
 })
 
 // Search
-const searchField = ref<{ blur: () => void; focus: () => void } | null>(null)
+const searchField = useTemplateRef<{ blur: () => void; focus: () => void }>('searchFieldEl')
 const searchValue = ref<string | null>(null)
 const { searchText, items: searchItems } = useSatelliteSearch(satellites)
 

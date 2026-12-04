@@ -8,12 +8,17 @@
 </template>
 
 <script setup lang="ts">
-defineProps({
-  text: { type: String, required: true },
-  icon: { type: String, default: 'mdi-satellite-uplink' },
-  // Show a spinner instead of the icon
-  loading: { type: Boolean, default: false }
-})
+withDefaults(
+  defineProps<{
+    text: string
+    icon?: string
+    // Show a spinner instead of the icon
+    loading?: boolean
+  }>(),
+  { icon: 'mdi-satellite-uplink', loading: false }
+)
+
+defineSlots<{ default?(): unknown }>()
 </script>
 
 <style scoped>

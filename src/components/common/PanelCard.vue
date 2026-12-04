@@ -17,12 +17,22 @@
 </template>
 
 <script setup lang="ts">
-defineProps({
-  title: { type: String, default: '' },
-  subtitle: { type: String, default: '' },
-  // Pulsing green dot before the title for live data
-  live: { type: Boolean, default: false }
-})
+withDefaults(
+  defineProps<{
+    title?: string
+    subtitle?: string
+    // Pulsing green dot before the title for live data
+    live?: boolean
+  }>(),
+  { title: '', subtitle: '', live: false }
+)
+
+defineSlots<{
+  default?(): unknown
+  // Replaces `title`
+  title?(): unknown
+  actions?(): unknown
+}>()
 </script>
 
 <style scoped>

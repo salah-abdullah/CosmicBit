@@ -1,7 +1,7 @@
 <template>
   <div class="globe-wrap">
     <div
-      ref="container"
+      ref="containerEl"
       class="globe-container"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
@@ -9,7 +9,7 @@
       @click="onClick"
     />
     <!-- Name of the selected satellite, moved every frame by updateLabel() -->
-    <div ref="labelEl" class="satellite-label" hidden>{{ selectedSatellite?.name }}</div>
+    <div ref="labelElement" class="satellite-label" hidden>{{ selectedSatellite?.name }}</div>
 
     <ul v-if="showLegend" class="orbit-legend" :aria-label="t('passes.legend')">
       <li><span class="legend-line dashed" style="--c: #b0bec5" /> {{ t('passes.previous') }}</li>
@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import * as THREE from 'three'
 import { useI18n } from 'vue-i18n'
@@ -92,8 +92,8 @@ interface PointerPosition {
   height: number
 }
 
-const container = ref<HTMLElement | null>(null)
-const labelEl = ref<HTMLElement | null>(null)
+const container = useTemplateRef<HTMLElement>('containerEl')
+const labelEl = useTemplateRef<HTMLElement>('labelElement')
 const fps = ref(0)
 
 const { t } = useI18n()
