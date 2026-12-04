@@ -2,7 +2,9 @@
 export default {
   app: {
     tagline: 'تتبّع الأقمار الصناعية مباشرةً',
-    home: 'الصفحة الرئيسية لـ CosmicBit'
+    home: 'الصفحة الرئيسية لـ CosmicBit',
+    unexpectedError: 'حدث خطأ ما. حاول مرة أخرى أو أعد تحميل الصفحة.',
+    dismiss: 'إغلاق'
   },
   nav: {
     home: 'الرئيسية',

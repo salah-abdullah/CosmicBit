@@ -2,7 +2,9 @@
 export default {
   app: {
     tagline: 'Şopandina satelîtan a zindî',
-    home: 'Destpêka CosmicBit'
+    home: 'Destpêka CosmicBit',
+    unexpectedError: 'Tiştek şaş çû. Dîsa biceribîne an rûpelê nû bike.',
+    dismiss: 'Bigire'
   },
   nav: {
     home: 'Destpêk',

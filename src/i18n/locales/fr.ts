@@ -2,7 +2,9 @@
 export default {
   app: {
     tagline: 'Suivi des satellites en direct',
-    home: 'Accueil CosmicBit'
+    home: 'Accueil CosmicBit',
+    unexpectedError: 'Une erreur est survenue. Réessayez ou rechargez la page.',
+    dismiss: 'Fermer'
   },
   nav: {
     home: 'Accueil',
