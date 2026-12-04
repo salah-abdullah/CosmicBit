@@ -84,7 +84,7 @@ const notice = computed(() => {
   return key ? t(key) : ''
 })
 const search = ref(String(route.query.q ?? ''))
-const debouncedSearch = useDebouncedRef(search)
+const { debounced: debouncedSearch } = useDebouncedRef(search)
 const sortKey = ref<'name' | keyof CatalogValues>('name')
 const sortDesc = ref(false)
 const orbitFilter = ref(ALL_ORBITS)

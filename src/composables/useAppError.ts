@@ -1,7 +1,9 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-// Shared by the global error handler in main.ts (writes) and App.vue (shows the message)
-const hasUnexpectedError = ref(false)
+// Shared by the global error handler in main.ts (raises it) and App.vue (shows the message and
+// dismisses it). The flag stays private: callers get a read-only view and the actions below.
+const hasUnexpectedErrorState = ref(false)
+const hasUnexpectedError = computed(() => hasUnexpectedErrorState.value)
 
 /**
  * Log an error nobody caught and ask the UI to show a friendly message.
@@ -9,9 +11,13 @@ const hasUnexpectedError = ref(false)
  */
 export function reportUnexpectedError(error: unknown, info?: string) {
   console.error('Unexpected error', info ?? '', error)
-  hasUnexpectedError.value = true
+  hasUnexpectedErrorState.value = true
+}
+
+export function dismissUnexpectedError() {
+  hasUnexpectedErrorState.value = false
 }
 
 export function useAppError() {
-  return { hasUnexpectedError }
+  return { hasUnexpectedError, dismissUnexpectedError }
 }
