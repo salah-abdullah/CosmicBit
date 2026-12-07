@@ -30,6 +30,12 @@ with an analytics dashboard, a sortable catalog, a TLE decoder and a mission-con
 
 <br/>
 
+## 🎬 Demo
+
+<p align="center"><img src="media/demo.gif" alt="CosmicBit demo: live 3D globe, satellite catalog, mission control and settings" width="100%" /></p>
+
+<p align="center"><sub>The GIF is compressed. A <b>full-quality video</b> (1280×520, 30 fps) is in <a href="media/demo.mp4"><code>media/demo.mp4</code></a>.</sub></p>
+
 ## ✨ Features
 
 <table>
